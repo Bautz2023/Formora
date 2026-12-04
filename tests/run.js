@@ -619,6 +619,49 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    {const o=await overflow(page);ok(o<=0,'Ohne Überlauf ('+o+'px)')}
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
+  console.log('Heute essen: Zeitplan nach Trainingszeit, Tipps, Loading');
+  {const {page,ctx,errs}=await newPage(browser,{time:'2026-11-24T13:00:00+01:00'});await seed(page,{sched:{gym:[1],run:[3]}});
+   await page.evaluate(async()=>{await db.collection('meals').add({date:'2026-11-24',meal:'Mittag',name:'Hähnchen',kcal:400,p:20,c:40,f:8})});await page.waitForTimeout(300);
+   await tab(page,'food');
+   ok(await page.isVisible('#eatPlan'),'Karte „Heute essen“ auf der Essen-Seite');
+   ok(await page.evaluate(()=>$('diaryCard').previousElementSibling.id==='eatPlan'),'… direkt über dem Tagebuch');
+   let t=await page.textContent('#epBody');
+   ok(/Gym-Tag · Krafttraining ca\. 17 Uhr/.test(t),'Gym-Tag, Standard 17 Uhr');
+   ok(/Snack vor dem Training/.test(t)&&/Abendessen \(nach dem Training\)/.test(t),'Snack vorher, Abendessen danach');
+   ok(/Vor dem Schlafen/.test(t)&&/Magerquark/.test(t),'Eiweiß vor dem Schlafen');
+   ok(/eingetragen 20 g Eiweiß – 15 g fehlen/.test(t),'Fortschritt pro Mahlzeit (Mittag 20/35 g)');
+   ok(/gut belegt/.test(t)&&/Koffein: ca\. 3 mg pro kg \(≈ 250 mg/.test(t),'Tipps mit Evidenz und Koffein nach Gewicht (83 kg ≈ 250 mg)');
+   ok(await page.evaluate(()=>[...document.querySelectorAll('#epBody details.ep-tip')].every(d=>!d.open)),'Tipps sind zugeklappt');
+   ok(await page.getAttribute('#epBody [data-tat="17"]','aria-pressed')==='true','Chip 17 Uhr aktiv');
+   // Uhrzeit für den Tag ändern: morgens
+   await page.click('#epBody [data-tat="7"]');await page.waitForTimeout(300);
+   ok((await daily(page,'2026-11-24')).trainAt===7,'daily.trainAt = 7 gespeichert');
+   t=await page.textContent('#epBody');
+   ok(/Krafttraining ca\. 7 Uhr/.test(t)&&/Frühstück \(nach dem Training\)/.test(t)&&/Vorher \(optional\)/.test(t)==false&&/^((?!Snack vor dem Training).)*$/s.test(t),'Morgens: Frühstück danach, kein Snack-vorher');
+   await page.click('#epBody [data-tat="7"]');await page.waitForTimeout(300);
+   ok((await daily(page,'2026-11-24')).trainAt==null,'Nochmal tippen: zurück auf Standard');
+   // Lauftag morgens (Do), Standard Lauf 7 Uhr
+   await page.evaluate(()=>{$('fDate').value='2026-11-26';renderFood()});await page.waitForTimeout(150);
+   t=await page.textContent('#epBody');
+   ok(/Lauftag · Lauf/.test(t)&&/ca\. 7 Uhr/.test(t)&&/Frühstück \(nach dem Lauf\)/.test(t),'Lauftag: Standard morgens, Frühstück danach');
+   ok(/Vorher/.test(t)&&/Kohlenhydrate/.test(t),'Vorher-Hinweis mit Kohlenhydraten');
+   // Standardzeit Laufen auf 17 Uhr
+   await page.evaluate(()=>$('eatPlan').querySelector('details.more').open=true);await page.selectOption('#epRun','17');await page.waitForTimeout(300);
+   ok(await page.evaluate(()=>CFG.trainTime&&CFG.trainTime.run===17&&CFG.trainTime.gym===17),'settings.trainTime gespeichert');
+   t=await page.textContent('#epBody');ok(/Snack vor dem Lauf/.test(t)&&/Abendessen \(nach dem Lauf\)/.test(t),'17 Uhr: Snack vorher mit Kohlenhydraten, Abendessen danach');
+   ok(/ca\. 80 g Kohlenhydrate \(1,0 g\/kg\)/.test(t),'Kohlenhydrate vorher ≈ 1 g/kg');
+   // Ruhetag
+   await page.evaluate(()=>{$('fDate').value='2026-11-25';renderFood()});await page.waitForTimeout(150);
+   t=await page.textContent('#epBody');ok(/Ruhetag/.test(t)&&!/Training:/.test(t),'Ruhetag ohne Uhrzeit-Chips');
+   // Halbmarathon: Loading an den 2 Tagen davor, Defizit pausiert
+   const L=await page.evaluate(()=>{const a=targetFor('2026-11-25');CFG.race={date:'2026-11-27',goal:7200};cache&&invalidate();const b=targetFor('2026-11-25'),c=targetFor('2026-11-24'),kg=b.kg;
+     const r={load:b.load,cKg:b.c/kg,def:b.def,more:b.total>a.total,prevNo:!c.load};renderFood();return r});
+   ok(L.load&&L.cKg>=7.9&&L.def===0&&L.more&&L.prevNo,'Loading 2 Tage vorher: ≥ 8 g/kg Kohlenhydrate, kein Defizit ('+L.cKg.toFixed(1)+' g/kg)');
+   t=await page.textContent('#epBody');ok(/Kohlenhydrat-Loading/.test(t)&&/Halbmarathon in 2 Tagen/.test(t),'Hinweis Halbmarathon in 2 Tagen');
+   await page.evaluate(()=>{CFG.race=null;invalidate();renderFood()});
+   {const o=await overflow(page);ok(o<=0,'Ohne Überlauf ('+o+'px)')}
+   ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
+
   console.log('Schmal (320 px)');
   {const {page,ctx,errs}=await newPage(browser,{time:T0,width:320});await seed(page);await tab(page,'dash');
    await page.click('#todayCard [data-pk-type="gym"]');await page.waitForTimeout(300);await page.click('#todayCard [data-pk-type="run"]');await page.waitForTimeout(300);

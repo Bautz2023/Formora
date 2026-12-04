@@ -117,6 +117,29 @@ button:focus-visible,summary:focus-visible,.filebtn:focus-within{outline:2px sol
 div.li-main{cursor:default}
 .del{font:600 12.5px var(--body);background:var(--sunk);border:0;color:var(--muted);border-radius:999px;padding:7px 11px;cursor:pointer}
 .del.armed{background:var(--warn);color:var(--bg)}
+.ep-typ{background:var(--sunk);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.ep-typ b{font:700 14px var(--display)}
+.ep-mg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ep-mg div{border:1px solid var(--edge);border-radius:12px;padding:8px 10px}
+.ep-mg b{display:block;font:700 16px var(--display)}.ep-mg span{font-size:11.5px;color:var(--muted)}
+.ep-tl{border-left:2px solid var(--edge);margin-left:8px;padding-left:14px}
+.ep-st{position:relative;padding:7px 0 9px}
+.ep-st:before{content:"";position:absolute;left:-21px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--edge)}
+.ep-st.ep-ok:before{background:var(--accent);border-color:var(--accent)}
+.ep-st.ep-tr:before{background:var(--ink);border-color:var(--ink)}
+.ep-h{display:flex;justify-content:space-between;gap:8px;font:600 14.5px var(--display)}
+.ep-tr .ep-h{font-weight:700}
+.ep-h small{font:500 12px var(--body);color:var(--muted);white-space:nowrap}
+.ep-tx{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.ep-st .meter{margin-top:6px}
+.ep-tip{margin-top:6px;background:var(--sunk);border-radius:10px;padding:7px 10px}
+.ep-tip summary{font:600 12.5px var(--display);color:var(--accent);cursor:pointer;list-style:none}
+.ep-tip summary::-webkit-details-marker{display:none}
+.ep-tip ul{margin:6px 0 2px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ep-tip li{font-size:12.5px;line-height:1.4;list-style:none;display:flex;gap:6px;align-items:flex-start}
+.ep-ev{flex:none;font:700 9.5px var(--display);padding:2px 5px;border-radius:5px;margin-top:1px;text-transform:uppercase;letter-spacing:.03em}
+.ep-ev3{background:var(--accent);color:var(--on-accent)}.ep-ev2{background:color-mix(in srgb,var(--accent) 35%,var(--surface));color:var(--ink)}.ep-ev1{background:var(--edge);color:var(--muted)}
+.ep-tt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .notice{font-size:13.5px;background:var(--sunk);border-radius:var(--r-sm);padding:11px 13px}
 .notice.warn{box-shadow:inset 3px 0 0 var(--warn)}
 .notice .btn{margin-top:8px}
@@ -856,6 +879,15 @@ details.tree summary .gpv{margin-left:auto}
         <label class="f">Ziel<select id="fGoal"><option value="cut">Abnehmen (ca. −0,4 kg/Woche)</option><option value="keep">Gewicht halten</option><option value="bulk">Aufbauen (Muskelaufbau)</option></select></label>
         <dl class="calc" id="fCalc"></dl>
         <div class="ex-last" id="fCalcTxt"></div>
+      </div></details>
+    </div>
+
+    <div class="card" id="eatPlan">
+      <div class="row sb"><h2 data-ico="fork" id="epTitle">Heute essen</h2><span class="label" id="epDay"></span></div>
+      <div id="epBody" style="display:flex;flex-direction:column;gap:10px"></div>
+      <details class="more"><summary>Standard-Trainingszeiten</summary><div>
+        <div class="row" style="gap:10px"><label class="f" style="flex:1">Krafttraining meist um<select id="epGym"></select></label><label class="f" style="flex:1">Laufen meist um<select id="epRun"></select></label></div>
+        <div class="ex-last">Danach richtet sich der Zeitplan. Für einzelne Tage oben die Uhrzeit antippen.</div>
       </div></details>
     </div>
 
@@ -1876,8 +1908,12 @@ function targetFor(ds){
   if(d.skip&&d.skip.gym&&!gymLog)src.push("Gym ausgesetzt");if(d.skip&&d.skip.run&&!runsLog.length)src.push("Lauf ausgesetzt");
   const stp=stepBonus(ds,kg);if(stp.k)src.push(f0(stp.steps)+" Schritte"+(stp.assumed?" (angenommen)":""));
   const stepK=stp.k,bmr=bmrOf(kg,CFG),alltag=bmr*CFG.activity,delta=goalDelta(CFG),adj=adjOn(ds),tdee=alltag+gymK+runK+otherK+stepK;
-  const total=Math.max(Math.ceil(bmr/50)*50,Math.round((tdee+delta+adj)/50)*50),m=macrosOf(total,CFG.protein);
-  return c.tg[ds]={kg,bmr,alltag,gymK,runK,otherK,stepK,stepBase:stp.base,stepAssumed:!!stp.assumed,stepRun:stp.runSteps,km,tdee,adj,def:delta<0?-delta:0,sur:delta>0?delta:0,total,p:m.p,f:m.f,c:m.c,src:src.length&&!(src.every(x=>/ausgesetzt$/.test(x)))?src.join(" + "):"Ruhetag"+(src.length?" ("+src.join(", ")+")":"")};
+  // v82: Halbmarathon – 2 Tage Kohlenhydrat-Loading (8 g/kg, Fett runter), Defizit pausiert auch am Wettkampftag
+  const rc=raceOf(),load=!!rc&&(ds===addDays(rc.date,-1)||ds===addDays(rc.date,-2)),raceDay=!!rc&&ds===rc.date;
+  const dEff=(load||raceDay)&&delta<0?0:delta;if(load)src.push("Kohlenhydrat-Loading (Halbmarathon)");
+  let total=Math.max(Math.ceil(bmr/50)*50,Math.round((tdee+dEff+adj)/50)*50),m=macrosOf(total,CFG.protein);
+  if(load){const f=Math.max(50,Math.round(kg*.7)),cL=Math.max(m.c,Math.round(kg*CARB_LOAD_G_KG));total=Math.max(total,Math.round((m.p*4+f*9+cL*4)/50)*50);m={p:m.p,f,c:Math.max(cL,Math.round((total-m.p*4-f*9)/4))}}
+  return c.tg[ds]={kg,bmr,alltag,gymK,runK,otherK,stepK,stepBase:stp.base,stepAssumed:!!stp.assumed,stepRun:stp.runSteps,km,tdee,adj,def:dEff<0?-dEff:0,sur:dEff>0?dEff:0,load,total,p:m.p,f:m.f,c:m.c,src:src.length&&!(src.every(x=>/ausgesetzt$/.test(x)))?src.join(" + "):"Ruhetag"+(src.length?" ("+src.join(", ")+")":"")};
 }
 /* ---------- kcal-Ziel anpassen: echter Verbrauch aus Essen + Gewichtstrend (settings/main.kcalAdj) ---------- */
 const AD={win:14,minDays:10,minWeigh:5,minSpan:9,step:150,max:600,kcalKg:7700};
@@ -2143,8 +2179,7 @@ function renderFood(){
   $("fBar").style.width=Math.min(100,E.k/T.total*100)+"%";$("fBar").style.background=E.k>T.total+100?"var(--warn)":"var(--accent)";
   $("fLeft").textContent=left>=0?"Noch "+f0(left)+" kcal übrig":f0(-left)+" kcal über dem Ziel";
   [["P","p"],["C","c"],["F","f"]].forEach(([id,k])=>{$("f"+id).textContent=f0(E[k])+" g";$("f"+id+"t").textContent="Ziel "+f0(T[k])+" g";$("f"+id+"b").style.width=Math.min(100,T[k]?E[k]/T[k]*100:0)+"%"});
-  const ph=$("fProtHint"),ev=isToday&&new Date().getHours()>=18&&E.p<PROTEIN_EVENING;
-  ph.hidden=!ev;if(ev)ph.textContent="Protein erst "+f0(E.p)+" g – bis "+PROTEIN_EVENING+" g fehlen noch "+f0(PROTEIN_EVENING-E.p)+" g (z. B. Skyr, Quark, Whey).";
+  $("fProtHint").hidden=true;renderEatPlan(ds,T,E);
   const gh=$("goalHint"),sug=CFG.goal==="cut"&&kgNow()<=CFG.goalKg;gh.hidden=!sug;
   if(sug)setHTML(gh,h`Ø-Gewicht ${fmtNum(kgNow(),1)} kg – Ziel ${fmtKg(CFG.goalKg)} kg erreicht. Auf „Gewicht halten“ umstellen?<div>${db?h`<button class="btn ghost" id="goKeep">Auf „halten“ umstellen</button>`:""}</div>`);
   if(sug&&$("goKeep"))$("goKeep").onclick=()=>saveSettings({goal:"keep"});
@@ -2226,6 +2261,110 @@ function renderNut(E,T){
     <div class="ex-last">${extra?"Zucker, Ballaststoffe, gesättigte Fettsäuren und Salz zählen nur bei Produkten mit diesen Angaben (z. B. per Barcode).":"Zucker, Ballaststoffe und Salz erscheinen, sobald du Produkte mit diesen Angaben einträgst (z. B. per Barcode)."}</div>`
     :h`<div class="ex-last">Noch nichts eingetragen.</div>`);
 }
+/* ---------- v82: Heute essen – Zeitplan nach Trainingszeit + Tipps aus Studien (settings.trainTime, daily.trainAt; beide optional) ---------- */
+const TRAIN_TIME_DEF={gym:17,run:7},CARB_LOAD_G_KG=8;
+const TT_CHIPS=[[7,"Morgens"],[12,"Mittags"],[17,"17 Uhr"],[19,"Abends"]];
+const hourOk=v=>v!=null&&v!==""&&Number.isInteger(+v)&&+v>=5&&+v<=22;
+function trainHour(ds,kind){const d=dailyOn(ds);if(d&&hourOk(d.trainAt))return +d.trainAt;const t=CFG.trainTime;return t&&hourOk(t[kind])?+t[kind]:TRAIN_TIME_DEF[kind]}
+const r5=v=>Math.max(5,Math.round(v/5)*5),r10=v=>Math.max(10,Math.round(v/10)*10);
+const hTxt=x=>{const hh=Math.floor(x),mm=Math.round((x-hh)*60);return hh+(mm?":"+String(mm).padStart(2,"0"):"")+" Uhr"};
+/** Evidenz: 3 = gut belegt (Leitlinien/Meta-Analysen), 2 = belegt, 1 = Hinweise (kleine oder widersprüchliche Studien) */
+const EP_EV={3:"gut belegt",2:"belegt",1:"Hinweise"};
+const EP_TIPS={
+  dist:[[2,"Eiweiß auf 4–5 Mahlzeiten verteilen, je ca. 0,3–0,4 g pro kg alle 3–4 Std. (ISSN). Größere Portionen sind nicht verschwendet, sie wirken nur länger."]],
+  preGym:[[2,"Kohlenhydrate vorher helfen, wenn das Training länger als 45 Min. dauert oder mehr als 10 Sätze hat – du schaffst mehr Wiederholungen."],
+    [3,"Koffein: ca. 3 mg pro kg (≈ {caf} mg, gut 2 Tassen Kaffee) ca. 60 Min. vorher steigert Kraft und Ausdauer. Wirkt viele Stunden – bei Schlafproblemen weglassen."],
+    [1,"1–2 Std. vorher nichts sehr Fettiges oder Ballaststoffreiches, das liegt schwer im Magen."]],
+  preRun:[[3,"1–4 g Kohlenhydrate pro kg in den 1–4 Std. vor dem Lauf füllen die Speicher – je näher am Lauf, desto kleiner die Portion."],
+    [2,"Vorher wenig Fett, Ballaststoffe und Milchprodukte – die häufigsten Auslöser für Magenprobleme bei Läufern."],
+    [3,"Koffein: ca. 3 mg pro kg (≈ {caf} mg) ca. 60 Min. vorher macht messbar schneller."],
+    [2,"Vor Wettkampf oder Intervallen: Rote-Bete-Saft (ca. 400–600 mg Nitrat) 2–3 Std. vorher – kleiner Effekt, am größten bei Freizeitläufern."]],
+  preEarly:[[2,"Läufe unter 60 Min. gehen auch nüchtern. Das verbrennt währenddessen mehr Fett, bringt aber keinen zusätzlichen Fettverlust und macht nicht schneller."],
+    [3,"Koffein: ca. 3 mg pro kg (≈ {caf} mg) ca. 30–60 Min. vorher macht messbar schneller."]],
+  during:[[3,"Ab ca. 75 Min.: 30–60 g Kohlenhydrate pro Stunde, z. B. Gel, Banane oder Gummibärchen. Vorher im Training testen, nie neu am Wettkampftag."]],
+  post:[[3,"Das „anabole Fenster“ ist mehrere Stunden groß – keine Hektik, ein Shake direkt nach dem Training ist nicht nötig."],
+    [2,"Normales Essen wirkt genauso gut wie ein Proteinshake, z. B. Hähnchen, Fisch, Eier oder Magerquark."],
+    [2,"Fettarme Milch oder Kakao (500 ml ≈ 17 g Eiweiß) ist ein guter Recovery-Drink: Eiweiß, Kohlenhydrate und Flüssigkeit in einem."]],
+  postRun:[[3,"Eiweiß + Kohlenhydrate in den Stunden danach reichen. Extra viele Kohlenhydrate (1,2 g pro kg und Std.) nur, wenn du am selben Tag nochmal trainierst."],
+    [2,"Kakao oder Milch ist nach dem Lauf mindestens so gut wie Sportgetränke (12 Studien) – inklusive Flüssigkeit und Salz."],
+    [1,"Sauerkirschsaft gegen Muskelkater: Studien uneinheitlich – höchstens in der Woche vor dem Halbmarathon."]],
+  sleep:[[2,"30–40 g langsames Eiweiß (Quark, Casein) vor dem Schlafen erhöht den Muskelaufbau über Nacht um ca. 20–35 % – besonders an Trainingstagen."],
+    [1,"2 Kiwis ca. 1 Std. vor dem Schlafen verbesserten in kleinen Studien das Einschlafen."]],
+  longEve:[[3,"Vor einem langen Lauf die Speicher füllen: heute Abend kohlenhydratreich (Nudeln, Reis, Kartoffeln), wenig Ballaststoffe und Fett."]],
+  load:[[3,"Kohlenhydrat-Loading: 36–48 Std. vor einem Halbmarathon 8–10 g Kohlenhydrate pro kg füllen die Glykogenspeicher. 1–2 kg mehr auf der Waage sind Wasser und Glykogen."],
+    [2,"Lieber helle Nudeln, Reis, Brot, Saft und Süßes als Vollkorn – weniger Ballaststoffe, weniger Magenprobleme."]]};
+const EP_MEAL={"Frühstück":[8,"7–9 Uhr"],"Mittag":[12.5,"12–13 Uhr"],"Snack":[15.5,"15–16 Uhr"],"Abend":[19,"18–20 Uhr"],"Snack 2":[21.5,"21–22 Uhr"]};
+function epTips(key,kg){const a=EP_TIPS[key];if(!a||!a.length)return "";const caf=Math.round(kg*3/10)*10;
+  return h`<details class="ep-tip"><summary>💡 Tipps aus Studien</summary><ul>${a.map(([e,t])=>h`<li><span class="ep-ev ep-ev${e}">${EP_EV[e]}</span><span>${t.replace("{caf}",caf)}</span></li>`)}</ul></details>`}
+/** Zeitplan eines Tages: Mahlzeiten + Trainings, vorher/nachher markiert */
+function eatPlanOf(ds,T){
+  const kg=T.kg||kgNow()||80,d=planDay(ds),runs=S.runs.filter(r=>r.date===ds),gymOn=T.gymK>0,km=N(T.km);
+  const sec=sum(runs.map(r=>N(r.sec))),runMin=km>0?(runs.length&&sec>0?sec/60:km*runPaceNow()/60):0,race=!!d.run&&d.run.role==="race";
+  const ev=[];if(gymOn)ev.push({k:"gym",h:trainHour(ds,"gym"),dur:1});
+  if(km>0){const hh=trainHour(ds,"run"),g=ev.find(x=>x.h===hh);if(g){g.k="gymrun";g.dur=1+runMin/60}else ev.push({k:"run",h:hh,dur:Math.max(.5,runMin/60)})}
+  ev.sort((a,b)=>a.h-b.h);
+  const meals=Object.entries(EP_MEAL).map(([m,[t,lbl]])=>({slot:m,t,lbl}));
+  ev.forEach(x=>{const end=x.h+x.dur;x.end=end;meals.forEach(M=>{if(M.t>=x.h-1&&M.t<end+.5){M.t=end+.75;M.lbl="ca. "+hTxt(Math.round(M.t*2)/2);M.moved=true}})});
+  meals.sort((a,b)=>a.t-b.t);
+  ev.forEach(x=>{const pre=meals.filter(M=>M.t<=x.h-1&&M.t>=x.h-4).pop(),post=meals.find(M=>M.t>x.end);
+    if(pre&&!pre.role)pre.role={pre:x};else if(!pre&&x.h<10)x.early=true;if(post&&!post.role)post.role={post:x}});
+  return {kg,ev,meals,runMin,race,km,gymOn,d}
+}
+function renderEatPlan(ds,T,E){
+  const P=eatPlanOf(ds,T),kg=P.kg,isToday=ds===today(),past=ds<today();
+  $("epTitle").textContent=isToday?"Heute essen":"Essen-Plan";$("epDay").textContent=isToday?"":ds===addDays(today(),1)?"Morgen":fmtD(ds);
+  const runLbl=P.race?"Halbmarathon":"Lauf "+fmtKm(P.km)+" km",evLbl=x=>x.k==="gym"?"Krafttraining":x.k==="run"?runLbl:"Gym + "+runLbl;
+  const typ=T.load?"Kohlenhydrat-Loading":P.race?"Wettkampftag":P.gymOn&&P.km?"Gym + Lauf":P.km?(P.runMin>=75?"Langer Lauf":"Lauftag"):P.gymOn?"Gym-Tag":"Ruhetag";
+  const cg=fmtNum(T.c/kg,1),why=T.load?"Das Defizit pausiert, Fett geht runter, Kohlenhydrate hoch auf ca. "+f0(T.c)+" g ("+cg+" g/kg).":P.km?"Die Extra-Kalorien gehen fast komplett in Kohlenhydrate ("+cg+" g/kg). Eiweiß bleibt gleich.":P.gymOn?"Etwas mehr Kohlenhydrate ("+cg+" g/kg), Eiweiß wie immer. Wichtig sind der Snack vorher und Eiweiß danach.":"Weniger Kohlenhydrate ("+cg+" g/kg), Eiweiß bleibt gleich – gleichmäßig über den Tag verteilen.";
+  const evTxt=P.ev.map(x=>evLbl(x)+" ca. "+hTxt(x.h)).join(" · ");
+  // morgen langer Lauf / Halbmarathon?
+  const tm=addDays(ds,1),dT=planDay(tm),tmRun=dT.run,tmLong=!!tmRun&&(tmRun.role==="race"||tmRun.km*runPaceNow()/60>=75);
+  const rc=raceOf(),toRace=rc?dayNum(rc.date)-dayNum(ds):-1;
+  const notes=[];
+  if(T.load)notes.push(h`<div class="notice">Halbmarathon in ${toRace} ${toRace===1?"Tag":"Tagen"}: heute ca. <b>${f0(T.c)} g Kohlenhydrate</b> (${CARB_LOAD_G_KG} g/kg) über den Tag verteilen. Das Kaloriendefizit pausiert.${raw(epTips("load",kg))}</div>`);
+  else if(tmLong)notes.push(h`<div class="notice">Morgen ${tmRun.role==="race"?"Halbmarathon":"langer Lauf ("+fmtKm(tmRun.km)+" km)"}: heute Abend kohlenhydratreich essen.${raw(epTips("longEve",kg))}</div>`);
+  const pMain=r5(kg*.4),pSnack=r5(kg*.3);
+  const steps=[];
+  const byMeal=m=>E.list.filter(x=>x.meal===m),pOf=m=>sum(byMeal(m).map(x=>N(x.p)));
+  const mealStep=M=>{const r=M.role||{},pre=r.pre,post=r.post,sleep=M.slot==="Snack 2";
+    let name=mealLbl(M.slot),tx,goal,tip=null;
+    if(pre){const run=pre.k!=="gym";name=(M.slot.startsWith("Snack")?"Snack":mealLbl(M.slot))+" vor dem "+(run?(P.race?"Wettkampf":"Lauf"):"Training");
+      if(run){const cg2=r10(kg*(P.runMin>=90?1.5:1));goal=pSnack;tx="ca. "+cg2+" g Kohlenhydrate ("+fmtNum(cg2/kg,1)+" g/kg), wenig Fett und Ballaststoffe – z. B. Brötchen oder Toast mit Honig + Banane";tip="preRun"}
+      else{goal=pSnack;tx="ca. "+pSnack+" g Eiweiß + 30–50 g Kohlenhydrate, wenig Fett – z. B. Skyr mit Banane oder Reiswaffeln + Proteinpudding";tip="preGym"}}
+    else if(post){goal=pMain+5;name=mealLbl(M.slot)+" (nach dem "+(post.k==="gym"?"Training":P.race?"Wettkampf":"Lauf")+")";
+      tx="ca. "+goal+" g Eiweiß + Kohlenhydrate – z. B. "+(M.slot==="Frühstück"?"Haferflocken mit Milch, Obst und Whey oder Skyr":"Hähnchen, Fisch oder Hack mit Reis, Kartoffeln oder Nudeln");tip=post.k==="gym"?"post":"postRun"}
+    else if(sleep){goal=r5(Math.max(30,Math.min(40,kg*.4)));name="Vor dem Schlafen";tx="30–40 g langsames Eiweiß – z. B. 250 g Magerquark, Skyr oder körniger Frischkäse";tip="sleep"}
+    else if(M.slot==="Snack"){goal=pSnack;tx="ca. "+pSnack+" g Eiweiß – z. B. Proteinpudding, Skyr oder ein Shake"}
+    else{goal=pMain;tx="ca. "+pMain+" g Eiweiß"+(P.km&&!P.race&&M.slot!=="Frühstück"?" + ordentlich Kohlenhydrate":"");if(M.slot==="Frühstück"&&!P.ev.length)tip="dist"}
+    if(M.slot==="Abend"&&!pre&&!post&&tmLong&&!T.load)tx+=" – heute kohlenhydratreich (Nudeln, Reis, Kartoffeln)";
+    const got=pOf(M.slot),has=byMeal(M.slot).length>0,ok=has&&got>=goal*.9;
+    const prog=has?h`<div class="ep-tx">eingetragen ${f0(got)} g Eiweiß${ok?" ✓":" – "+f0(goal-got)+" g fehlen"}</div><div class="meter"><i style="width:${Math.min(100,got/goal*100)}%"></i></div>`:"";
+    return h`<div class="ep-st${ok?" ep-ok":""}" data-slot="${M.slot}"><div class="ep-h"><span>${name}</span><small>${M.lbl}</small></div><div class="ep-tx">${tx}</div>${raw(prog)}${raw(tip?epTips(tip,kg):"")}</div>`};
+  const trStep=x=>{const run=x.k!=="gym",long=run&&P.runMin>=75;
+    return h`<div class="ep-st ep-tr"><div class="ep-h"><span>${evLbl(x)}</span><small>ca. ${hTxt(x.h)}</small></div>${long?h`<div class="ep-tx">ca. ${f0(P.runMin)} Min.: 30–60 g Kohlenhydrate pro Stunde mitnehmen</div>${raw(epTips("during",kg))}`:""}</div>`};
+  const earlyStep=x=>{const run=x.k!=="gym";let tx;
+    if(!run)tx="Optional: kleiner Snack mit Eiweiß und etwas Kohlenhydraten, z. B. Banane + Proteinshake";
+    else if(P.runMin>=90)tx="ca. "+r10(kg)+" g Kohlenhydrate 1–2 Std. vorher, z. B. Toast mit Honig + Banane";
+    else if(P.runMin>=60)tx="30–60 g schnelle Kohlenhydrate, z. B. Banane oder Toast mit Honig";
+    else tx="Optional: 20–40 g schnelle Kohlenhydrate (Banane, Toast mit Honig) – nüchtern geht auch";
+    return h`<div class="ep-st"><div class="ep-h"><span>Vorher${run&&P.runMin<90?" (optional)":""}</span><small>${run&&P.runMin>=90?"1–2 Std. davor":"30–60 Min. davor"}</small></div><div class="ep-tx">${tx}</div>${raw(epTips(run?(P.runMin>=60?"preRun":"preEarly"):"preGym",kg))}</div>`};
+  const items=[...P.meals.map(M=>({t:M.t,html:mealStep(M)})),...P.ev.map(x=>({t:x.h,html:trStep(x)})),...P.ev.filter(x=>x.early).map(x=>({t:x.h-.6,html:earlyStep(x)}))].sort((a,b)=>a.t-b.t);
+  const anyTr=P.ev.length>0,cur=dailyOn(ds),at=cur&&hourOk(cur.trainAt)?+cur.trainAt:null,shown=anyTr?P.ev[0].h:null;
+  const chips=anyTr?h`<div class="ep-tt"><span class="label">Training:</span>${TT_CHIPS.map(([v,l])=>h`<button class="chip sm ink" data-tat="${v}" aria-pressed="${shown===v}"${raw(db&&!past?"":" disabled")}>${l}</button>`)}</div>`:"";
+  setHTML($("epBody"),h`<div class="ep-typ"><b>${typ}${evTxt?" · "+evTxt:""}</b><br>${f0(T.total)} kcal. ${why}</div>
+    ${raw(chips)}${notes.map(raw)}
+    <div class="ep-mg"><div><b>${f0(T.p)} g</b><span>Eiweiß · ${fmtNum(T.p/kg,1)} g/kg</span></div><div><b>${f0(T.c)} g</b><span>Kohlenhydrate · ${cg} g/kg</span></div><div><b>${f0(T.f)} g</b><span>Fett · ${fmtNum(T.f/kg,1)} g/kg</span></div></div>
+    <div class="ep-tl">${items.map(x=>raw(x.html))}</div>`);
+  const opts=sel=>[...Array(18)].map((_,i)=>{const v=i+5;return h`<option value="${v}"${raw(v===sel?" selected":"")}>${v} Uhr</option>`});
+  if(document.activeElement!==$("epGym"))setHTML($("epGym"),opts(trainHour("","gym")));
+  if(document.activeElement!==$("epRun"))setHTML($("epRun"),opts(trainHour("","run")));
+  $("epGym").disabled=$("epRun").disabled=!db;
+}
+$("epBody").addEventListener("click",e=>{const b=e.target.closest("[data-tat]");if(!b||b.disabled)return;
+  const ds=$("fDate").value||today(),v=+b.dataset.tat,cur=dailyOn(ds),same=cur&&hourOk(cur.trainAt)&&+cur.trainAt===v;
+  withBusy(b,()=>saveDaily({trainAt:same?null:v},ds))});
+const epSaveTimes=()=>saveSettings({trainTime:{gym:+$("epGym").value,run:+$("epRun").value}});
+$("epGym").onchange=epSaveTimes;$("epRun").onchange=epSaveTimes;
 $("fWeek").onclick=e=>{const b=e.target.closest("[data-day]");if(!b||b.disabled)return;$("fDate").value=b.dataset.day;touched.fDate=true;renderFood()};
 $("mealSheet").addEventListener("click",e=>{if(e.target.closest("[data-close]"))closeMealSheet()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("mealSheet").hidden)closeMealSheet()});
@@ -4391,6 +4530,7 @@ function applySettings(d){
   const sc=S.settingsRaw.sched,days=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort((a,b)=>a-b):null;
   c.runScale=inR(N(S.settingsRaw.runScale),[.3,1])?Math.round(N(S.settingsRaw.runScale)*100)/100:1;
   c.sched=sc&&typeof sc==="object"&&days(sc.gym)&&days(sc.run)?{gym:days(sc.gym),run:days(sc.run).slice(0,5)}:null;
+  {const tt=S.settingsRaw.trainTime;c.trainTime=tt&&typeof tt==="object"?{gym:hourOk(tt.gym)?+tt.gym:TRAIN_TIME_DEF.gym,run:hourOk(tt.run)?+tt.run:TRAIN_TIME_DEF.run}:null}
   CFG=c;buildExIndex();renderDayChips();
   {const gm=CFG.gymMode==="free"?"free":"plan",chg=(typeof gymModeSeen==="undefined"?"plan":gymModeSeen)!==gm;gymModeSeen=gm;
    // Art des Trainings kommt erst mit den Einstellungen: dann die Einheit neu aufbauen (Individuell = leer)
