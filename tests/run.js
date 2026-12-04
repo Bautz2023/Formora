@@ -624,7 +624,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    await page.evaluate(async()=>{await db.collection('meals').add({date:'2026-11-24',meal:'Mittag',name:'Hähnchen',kcal:400,p:20,c:40,f:8})});await page.waitForTimeout(300);
    await tab(page,'food');
    ok(await page.isVisible('#eatPlan'),'Karte „Heute essen“ auf der Essen-Seite');
-   ok(await page.evaluate(()=>$('diaryCard').previousElementSibling.id==='eatPlan'),'… direkt über dem Tagebuch');
+   ok(await page.evaluate(()=>$('diaryCard').nextElementSibling.id==='eatPlan'),'… direkt unter dem Tagebuch');
    let t=await page.textContent('#epBody');
    ok(/Gym-Tag · Krafttraining ca\. 17 Uhr/.test(t),'Gym-Tag, Standard 17 Uhr');
    ok(/Snack vor dem Training/.test(t)&&/Abendessen \(nach dem Training\)/.test(t),'Snack vorher, Abendessen danach');
