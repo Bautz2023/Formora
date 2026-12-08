@@ -2,6 +2,7 @@
 const {chromium}=require('playwright');
 const {ok,done,newPage,tab,overflow}=require('./harness');
 const T0='2026-11-24T09:00:00+01:00',D0='2026-11-24';   // Dienstag
+const pickOpen=async(page)=>{if(await page.$('#wpEd .pick'))return;if(!(await page.isVisible('#wpBody')))await page.click('[data-orb="wp"]');await page.waitForTimeout(300);await page.click(`#wpBody [data-wpd="${D0}"]`);await page.waitForTimeout(200)};
 const seed=async(page,settings={})=>{await page.evaluate(async([st,d])=>{
   await db.doc('settings/main').set({start:'2026-11-03',height:184,age:31,sched:{gym:[],run:[]},...st});
   await db.collection('body').doc(d).set({date:d,kg:83});},[settings,D0]);await page.waitForTimeout(400)};
@@ -18,64 +19,66 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
 
   console.log('1+2 · Heute: Joggen mit km, kcal live');
   {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page);await tab(page,'dash');
-   ok(await page.isVisible('#todayCard [data-pk-type="run"]')&&await page.isVisible('#todayCard [data-pk-type="gym"]'),'Oben auf der Startseite: Joggen und Gym');
-   ok((await page.textContent('#todayCard .pick')).includes('Ruhetag'),'Ohne Plan: Ruhetag');
+   ok(!(await page.$('#todayCard [data-pk-type]'))&&!(await page.$('#todayCard .pick')),'Startseite schlank: keine Joggen/Gym-Auswahl in der Heute-Karte');
+   await pickOpen(page);
+   ok(await page.isVisible('#wpEd [data-pk-type="run"]')&&await page.isVisible('#wpEd [data-pk-type="gym"]'),'Wochenplanung (heute): Joggen und Gym wählbar');
+   ok((await page.textContent('#wpEd .pick')).includes('Ruhetag'),'Ohne Plan: Ruhetag');
    const base=await page.evaluate(d=>targetFor(d).total,D0);
-   await page.click('#todayCard [data-pk-type="run"]');await page.waitForTimeout(400);
+   await page.click('#wpEd [data-pk-type="run"]');await page.waitForTimeout(400);
    let dl=await daily(page,D0);ok(dl&&dl.pick&&dl.pick.run===5,'Joggen gewählt → 5 km vorgeschlagen und gespeichert');
-   ok(await page.getAttribute('#todayCard [data-pk-type="run"]','aria-pressed')==='true','Joggen ist markiert');
+   ok(await page.getAttribute('#wpEd [data-pk-type="run"]','aria-pressed')==='true','Joggen ist markiert');
    const exp5=await page.evaluate(()=>Math.round(runKcalNet(5,5*runPaceNow(),kgNow())));
-   const shown=await page.textContent('#todayCard [data-pk-kcal]');
+   const shown=await page.textContent('#wpEd [data-pk-kcal]');
    ok(shown.replace(/\D/g,'')===String(exp5),'Joggen 5 km: angezeigt '+shown.trim()+' = MET netto ('+exp5+' kcal)');
    const T5=await page.evaluate(d=>targetFor(d),D0);
    ok(Math.round(T5.runK)===exp5&&T5.km===5&&T5.total>base&&/gewählt/.test(T5.src),'kcal-Ziel enthält den Lauf ('+base+' → '+T5.total+' kcal, '+T5.src+')');
-   await page.fill('#todayCard [data-pk-kmin]','7,5');await page.dispatchEvent('#todayCard [data-pk-kmin]','input');
+   await page.fill('#wpEd [data-pk-kmin]','7,5');await page.dispatchEvent('#wpEd [data-pk-kmin]','input');
    const exp75=await page.evaluate(()=>Math.round(runKcalNet(7.5,7.5*runPaceNow(),kgNow())));
-   ok((await page.textContent('#todayCard [data-pk-kcal]')).replace(/\D/g,'')===String(exp75),'Live: 7,5 km eingetippt → '+exp75+' kcal sofort');
+   ok((await page.textContent('#wpEd [data-pk-kcal]')).replace(/\D/g,'')===String(exp75),'Live: 7,5 km eingetippt → '+exp75+' kcal sofort');
    ok((await daily(page,D0)).pick.run===5,'… gespeichert erst beim Bestätigen');
-   await page.press('#todayCard [data-pk-kmin]','Enter');await page.dispatchEvent('#todayCard [data-pk-kmin]','change');await page.waitForTimeout(400);
+   await page.press('#wpEd [data-pk-kmin]','Enter');await page.dispatchEvent('#wpEd [data-pk-kmin]','change');await page.waitForTimeout(400);
    ok((await daily(page,D0)).pick.run===7.5,'7,5 km gespeichert (Dezimalwert)');
-   await page.click('#todayCard [data-pk-km="0.5"]');await page.waitForTimeout(400);
-   ok((await daily(page,D0)).pick.run===8&&(await page.inputValue('#todayCard [data-pk-kmin]'))==='8','Stepper + → 8 km');
-   await page.click('#todayCard [data-pk-km="-0.5"]');await page.click('#todayCard [data-pk-km="-0.5"]');await page.waitForTimeout(400);
+   await page.click('#wpEd [data-pk-km="0.5"]');await page.waitForTimeout(400);
+   ok((await daily(page,D0)).pick.run===8&&(await page.inputValue('#wpEd [data-pk-kmin]'))==='8','Stepper + → 8 km');
+   await page.click('#wpEd [data-pk-km="-0.5"]');await page.click('#wpEd [data-pk-km="-0.5"]');await page.waitForTimeout(400);
    ok((await daily(page,D0)).pick.run===7,'Stepper − − → 7 km');
-   await page.fill('#todayCard [data-pk-kmin]','99');await page.dispatchEvent('#todayCard [data-pk-kmin]','change');await page.waitForTimeout(200);
+   await page.fill('#wpEd [data-pk-kmin]','99');await page.dispatchEvent('#wpEd [data-pk-kmin]','change');await page.waitForTimeout(200);
    ok((await page.textContent('#toastT')).includes('0,5 und 60')&&(await daily(page,D0)).pick.run===7,'99 km abgelehnt');
-   await page.click('#todayCard [data-pk-type="run"]');await page.waitForTimeout(400);
+   await page.click('#wpEd [data-pk-type="run"]');await page.waitForTimeout(400);
    ok((await daily(page,D0)).pick.run===0&&await page.evaluate(d=>targetFor(d).runK===0,D0),'Joggen abgewählt → kein Lauf, keine Lauf-kcal');
    // Gewicht fehlt
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
   console.log('1+2 · Heute: Gym mit Einheit, absolviert markiert');
-  {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page);await tab(page,'dash');
-   await page.click('#todayCard [data-pk-type="gym"]');await page.waitForTimeout(400);
-   const lbl=await page.$$eval('#todayCard [data-pk-gym]',b=>b.map(x=>x.textContent.trim()));
+  {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page);await tab(page,'dash');await pickOpen(page);
+   await page.click('#wpEd [data-pk-type="gym"]');await page.waitForTimeout(400);
+   const lbl=await page.$$eval('#wpEd [data-pk-gym]',b=>b.map(x=>x.textContent.trim()));
    ok(lbl.join(',')==='Oberkörper,Unterkörper,Ganzkörper,Push,Pull,Beine','Gym: Oberkörper, Unterkörper, Ganzkörper, Push, Pull, Beine wählbar (ausgeschrieben)');
-   await page.click('#todayCard [data-pk-gym="push"]');await page.waitForTimeout(400);
-   ok((await daily(page,D0)).pick.gym==='push'&&await page.getAttribute('#todayCard [data-pk-gym="push"]','aria-pressed')==='true','Gym Push gewählt und markiert');
+   await page.click('#wpEd [data-pk-gym="push"]');await page.waitForTimeout(400);
+   ok((await daily(page,D0)).pick.gym==='push'&&await page.getAttribute('#wpEd [data-pk-gym="push"]','aria-pressed')==='true','Gym Push gewählt und markiert');
    const T=await page.evaluate(d=>targetFor(d),D0);
-   ok(T.gymK===250&&(await page.textContent('#todayCard .pick')).includes('250 kcal'),'Gym Push: 250 kcal (Pauschale) im Ziel und angezeigt');
-   for(const k of ['ok','uk','gk','beine']){await page.click(`#todayCard [data-pk-gym="${k}"]`);await page.waitForTimeout(300);
+   ok(T.gymK===250&&(await page.textContent('#wpEd .pick')).includes('250 kcal'),'Gym Push: 250 kcal (Pauschale) im Ziel und angezeigt');
+   for(const k of ['ok','uk','gk','beine']){await page.click(`#wpEd [data-pk-gym="${k}"]`);await page.waitForTimeout(300);
      ok(await page.evaluate(([d,k])=>planDay(d).gym===k&&!!TEMPLATES[k].ex.length&&targetFor(d).gymK===250,[D0,k]),'Einheit '+k+' wählbar, mit Übungen, 250 kcal')}
    await page.click('#todayCard [data-go="gym"]');await page.waitForTimeout(300);
    ok(await page.evaluate(()=>day==='beine'&&document.querySelector('#dayChips [data-day="beine"]').getAttribute('aria-pressed')==='true'),'„Jetzt eintragen“ öffnet die gewählte Einheit (Beine) im Gym-Tab');
    ok((await page.$$('#dayChips [data-day]')).length===6,'Gym-Tab: alle 6 Einheiten');
    await page.evaluate(async d=>{await db.collection('sessions').add({date:d,day:'beine',exercises:[{name:'Kniebeugen',sets:[{kg:80,reps:8}]}]})},D0);await page.waitForTimeout(400);
-   await tab(page,'dash');
-   ok((await page.textContent('#todayCard [data-pk-type="gym"]')).includes('✓')&&(await page.textContent('#todayCard [data-pk-gym="beine"]')).includes('✓')&&await page.isDisabled('#todayCard [data-pk-gym="push"]'),'Absolviertes Workout mit ✓ markiert, Auswahl gesperrt');
+   await tab(page,'dash');await pickOpen(page);
+   ok((await page.textContent('#wpEd [data-pk-type="gym"]')).includes('✓')&&(await page.textContent('#wpEd [data-pk-gym="beine"]')).includes('✓')&&await page.isDisabled('#wpEd [data-pk-gym="push"]'),'Absolviertes Workout mit ✓ markiert, Auswahl gesperrt');
    await page.evaluate(async d=>{await db.collection('runs').add({date:d,type:'Easy',km:6.2,sec:2280})},D0);await page.waitForTimeout(400);
-   ok((await page.textContent('#todayCard .pick')).includes('Lauf eingetragen: 6,2 km'),'Eingetragener Lauf mit ✓ und km');
+   ok((await page.textContent('#wpEd .pick')).includes('Lauf eingetragen: 6,2 km'),'Eingetragener Lauf mit ✓ und km');
    ok(await page.evaluate(d=>{const t=targetFor(d);return Math.round(t.runK)===Math.round(runKcalNet(6.2,2280,83))},D0),'Eingetragener Lauf: kcal netto aus echter Zeit');
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
   console.log('Plan und alte Daten');
-  {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page,{sched:{gym:[0,2,4],run:[1,6]}});await tab(page,'dash');
-   ok(await page.evaluate(d=>planDay(d).run&&!planDay(d).pick,D0)&&await page.getAttribute('#todayCard [data-pk-type="run"]','aria-pressed')==='true','Geplanter Lauf (Di) ist vorausgewählt');
+  {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page,{sched:{gym:[0,2,4],run:[1,6]}});await tab(page,'dash');await pickOpen(page);
+   ok(await page.evaluate(d=>planDay(d).run&&!planDay(d).pick,D0)&&await page.getAttribute('#wpEd [data-pk-type="run"]','aria-pressed')==='true','Geplanter Lauf (Di) ist vorausgewählt');
    const pk=await page.evaluate(d=>planDay(d).run.km,D0);
-   ok((await page.inputValue('#todayCard [data-pk-kmin]'))===String(pk).replace('.',','),'Stepper zeigt die Plan-km ('+pk+')');
+   ok((await page.inputValue('#wpEd [data-pk-kmin]'))===String(pk).replace('.',','),'Stepper zeigt die Plan-km ('+pk+')');
    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,skipRun:true,addGym:'pull'})},D0);await page.waitForTimeout(400);
    ok(await page.evaluate(d=>!planDay(d).run&&planDay(d).gym==='pull'&&targetFor(d).gymK===250,D0),'Alte Felder (skipRun, addGym) gelten weiter');
-   await page.click('#todayCard [data-pk-type="run"]');await page.waitForTimeout(400);
+   await page.click('#wpEd [data-pk-type="run"]');await page.waitForTimeout(400);
    const dl=await daily(page,D0);
    ok(dl.pick.run===pk&&!('skipRun' in dl)&&dl.addGym==='pull','Neue Auswahl ersetzt nur die alten Lauf-Felder, Gym bleibt');
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
@@ -121,7 +124,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    await page.click('#toastUndo');await page.waitForTimeout(400);
    ok(await page.evaluate(n=>TEMPLATES.push.ex.length===n,planLen),'… Rückgängig stellt den Plan wieder her');
    await tab(page,'dash');await page.evaluate(async()=>{await db.doc('daily/2026-11-24').set({date:'2026-11-24',pick:{gym:'push'}})});await page.waitForTimeout(400);
-   ok((await page.textContent('#todayCard')).includes('individuell')&&!(await page.$('#todayCard [data-tree="gym"]')),'Startseite: bei Individuell keine Plan-Übungen, Hinweis auf Gym-Tab');
+   ok(!(await page.$('#todayCard [data-tree]'))&&!(await page.$('#todayCard .pick')),'Startseite: keine Plan-Übungen und keine Trainingsauswahl');
    await tab(page,'gym');await page.click('#gymMode [data-gm="plan"]');await page.waitForTimeout(500);
    ok(await page.evaluate(()=>CFG.gymMode==='plan'&&draft.length>=5),'Zurück zu Fester Plan: Plan-Übungen wieder da');
    {const o=await overflow(page);ok(o<=0,'Gym-Tab ohne Überlauf ('+o+'px)')}
@@ -691,9 +694,8 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
 
   console.log('Schmal (320 px)');
   {const {page,ctx,errs}=await newPage(browser,{time:T0,width:320});await seed(page);await tab(page,'dash');
-   await page.click('#todayCard [data-pk-type="gym"]');await page.waitForTimeout(300);await page.click('#todayCard [data-pk-type="run"]');await page.waitForTimeout(300);
-   {const o=await overflow(page);ok(o<=0,'Startseite mit Joggen + Gym bei 320 px ohne Überlauf ('+o+'px)')}
-   await page.click('[data-orb="wp"]');await page.waitForTimeout(400);await page.click(`#wpBody [data-wpd="${D0}"]`);await page.waitForTimeout(200);
+   {const o=await overflow(page);ok(o<=0,'Startseite bei 320 px ohne Überlauf ('+o+'px)')}
+   await pickOpen(page);await page.click('#wpEd [data-pk-type="gym"]');await page.waitForTimeout(300);await page.click('#wpEd [data-pk-type="run"]');await page.waitForTimeout(300);
    {const o=await overflow(page);ok(o<=0,'Wochenplanung bei 320 px ohne Überlauf ('+o+'px)')}
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 

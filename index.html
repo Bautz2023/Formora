@@ -4021,21 +4021,13 @@ function renderToday(){
   const t=today(),d=planDay(t),T=targetFor(t),E=eatenOn(t),dl=dailyOn(t),hour=new Date().getHours();
   const wkTxt=weekLabel(d.I)+(d.P&&d.P.deload?" · Entlastung":"");
   const parts=[h`<div class="row sb"><h2>${ico("cal")}Heute · ${fmtD(t)}</h2><span class="label">${wkTxt}</span></div>`];
-  parts.push(pickBox(t));
   if(wc&&!wc.end)parts.push(h`<div class="notice">Workout läuft seit ${wcClockTxt(wc.start)} Uhr <button class="chip sm" data-go="gym">Zum Training</button></div>`);
   if(lowRecovery(dl))parts.push(h`<div class="notice warn"><b>Erholung niedrig</b> (Schlaf/Energie Ø ${fmtNum(avg([dl.sleep,dl.energy].map(N).filter(x=>x>0)),1)}): Qualität heute auf einen normalen Lauf reduzieren oder Wiederholungen streichen.</div>`);
   if(d.wd===okWd()&&!S.checkins.some(x=>x.id===monday(t)))parts.push(h`<div class="notice tnote">📸 <span><b>Foto-Tag:</b> nach „${TEMPLATES.ok.name}“ ein Foto von vorne. <button class="lnk" data-go="check">Zum Formfoto</button></span></div>`);
   let go="food",goTxt="Essen eintragen";
-  if(d.run){const R=runSession(t);go="run";goTxt="Lauf eintragen";
-    parts.push(h`<details class="tree" data-tree="run"${raw(todayOpen.has("run")?" open":"")}><summary>Lauf · ${R.title} <span>Warm-up · Hauptteil · Cool-down</span></summary>
-      <dl class="steps">${R.steps.map(([a,b])=>h`<dt>${a}</dt><dd>${b}</dd>`)}</dl></details>`)}
-  if(d.gym&&CFG.gymMode==="free"){const tp=TEMPLATES[d.gym];if(!d.run||!S.runs.some(r=>r.date===t)){go="gym";goTxt="Gym eintragen"}
-    parts.push(h`<div class="ex-last"><b>${tp.name}</b> · individuell: die Übungen wählst du im Gym-Tab.</div>`)}
-  else if(d.gym){const tp=TEMPLATES[d.gym];if(!d.run||!S.runs.some(r=>r.date===t)){go="gym";goTxt="Gym eintragen"}
-    parts.push(h`<details class="tree" data-tree="gym"${raw(todayOpen.has("gym")?" open":"")}><summary>${tp.name} · Übungen <span>${tp.ex.length} Übungen</span></summary>
-      <ul class="tlist">${tp.ex.map(([n,c,tg])=>{const last=lastSets(n,t,null),pr=progression(n,tg,last);
-        return h`<li><span>${n} <span class="ex-target" style="font-size:14px">${c} × ${tg}</span></span><span class="ex-last">${last?"zuletzt "+last.map(s=>fmtKg(s.kg)+"×"+N(s.reps)).join(", "):"noch keine Werte"}${pr?h` · <b class="ex-prog${pr.up?" up":""}">${pr.text}</b>`:""}</span></li>`})}</ul></details>`)}
-  if(!d.run&&!d.gym)parts.push(h`<div class="ex-last">Ruhetag – locker gehen, Mobility, gut essen und schlafen. Kalorienziel ${f0(T.total)} kcal${T.stepsIn==null?" (vorab mit "+f0(STEP_ASSUMED)+" Schritten)":" (mit "+f0(T.stepsIn)+" Schritten)"}.</div>`);
+  const gymDone=S.sessions.some(s=>s.date===t),runDone=S.runs.some(r=>r.date===t);
+  if(d.run&&!runDone){go="run";goTxt="Lauf eintragen"}
+  else if(d.gym&&!gymDone){go="gym";goTxt="Gym eintragen"}
   const rest=T.total-E.k,G=goalDist();
   const rg=(p,val,unit,lab,sub,over)=>h`<div class="tn${over&&p>1?" over":""}"><b>${val}<small>${unit}</small></b><span class="tl2">${lab}</span><span class="ts">${sub}</span><i class="tbar"><i style="width:${Math.min(100,Math.max(0,p*100))}%"></i></i></div>`;
   parts.push(h`<div class="tnums">
@@ -4045,7 +4037,6 @@ function renderToday(){
   if(hour>=18&&E.p<PROTEIN_EVENING)parts.push(h`<div class="notice warn">Protein erst ${f0(E.p)} g – bis ${PROTEIN_EVENING} g fehlen ${f0(PROTEIN_EVENING-E.p)} g.</div>`);
   parts.push(h`<button class="btn wide${go==="gym"?" gym":""}" data-go="${go}">Jetzt eintragen · ${goTxt.replace(" eintragen","")}</button>`);
   setHTML($("todayCard"),parts);
-  $("todayCard").querySelectorAll("details.tree").forEach(d=>d.ontoggle=()=>{d.open?todayOpen.add(d.dataset.tree):todayOpen.delete(d.dataset.tree)});
 }
 
 /* =====================================================================

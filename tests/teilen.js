@@ -8,12 +8,13 @@ const F=process.argv[2];let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;conso
  await page.clock.install({time:new Date('2026-11-24T09:00:00+01:00')});
  await page.goto('https://formora.test/');await page.waitForTimeout(600);
  ok(await page.isVisible('#welcome'),'Teilen: Willkommenshinweis');
- await page.click('#todayCard [data-pk-type="run"]');await page.waitForTimeout(400);
+ const op=async()=>{if(!(await page.isVisible('#wpBody')))await page.click('[data-orb="wp"]');await page.waitForTimeout(400);await page.click('#wpBody [data-wpd="2026-11-24"]');await page.waitForTimeout(200)};
+ await op();await page.click('#wpEd [data-pk-type="run"]');await page.waitForTimeout(400);
  const st=await page.evaluate(()=>JSON.parse(localStorage.getItem('fm:db:daily')||'{}'));
  ok(st['2026-11-24']&&st['2026-11-24'].pick.run===5,'Teilen: Auswahl Joggen im Gerätespeicher');
  await page.reload();await page.waitForTimeout(600);
- ok(await page.getAttribute('#todayCard [data-pk-type="run"]','aria-pressed')==='true','Teilen: nach Neuladen noch gewählt (persistent)');
- await page.click('[data-orb="wp"]');await page.waitForTimeout(400);await page.click('#wpBody [data-wpd="2026-11-27"]');await page.waitForTimeout(200);
+ await op();ok(await page.getAttribute('#wpEd [data-pk-type="run"]','aria-pressed')==='true','Teilen: nach Neuladen noch gewählt (persistent)');
+ await page.click('#wpBody [data-wpd="2026-11-27"]');await page.waitForTimeout(200);
  await page.$eval('#wpEd [data-wp-add]',x=>x.click());await page.waitForTimeout(250);await page.evaluate(()=>{$('qkBox').open=true});
  await page.fill('#qkK','700');await page.$eval('#qkGo',x=>x.click());await page.waitForTimeout(400);
  await page.reload();await page.waitForTimeout(600);
