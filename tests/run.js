@@ -413,16 +413,17 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
   console.log('4+5 · Kreise auf der Startseite');
   {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page,{sched:{gym:[0,2,4],run:[1,6]}});await tab(page,'dash');
    const orbs=await page.$$eval('#v-dash [data-orb]',b=>b.map(x=>x.dataset.orb+':'+Math.round(x.getBoundingClientRect().width)+'x'+Math.round(x.getBoundingClientRect().height)));
-   ok(orbs.length===6,'6 Kreise: '+orbs.join(' '));
+   ok(orbs.length===5,'5 Kacheln: '+orbs.join(' '));
    ok(await page.evaluate(()=>{const o=document.querySelector('[data-orb]'),r=o.getBoundingClientRect(),i=o.querySelector('.oi').getBoundingClientRect(),l=o.querySelector('.ol').getBoundingClientRect();return r.width>r.height*1.6&&getComputedStyle(o).borderRadius!=='50%'&&i.right<=l.left}),'Listenkacheln statt Kreise: Icon links, Text rechts');
-   ok(await page.evaluate(()=>{const R=[...document.querySelectorAll('#v-dash .orbs')].map(g=>[...g.querySelectorAll('[data-orb]')].map(x=>x.getBoundingClientRect()));return R.length===2&&R.every(r=>r.length===3&&r[0].top===r[1].top&&r[2].top>r[0].top&&Math.abs(r[2].width-(r[1].right-r[0].left))<2)}),'Je Gruppe zwei Kacheln nebeneinander, die dritte über die volle Breite');
-   const v=await page.evaluate(()=>['tr','coach','pa','wp','wk','vol'].map(k=>document.getElementById('orbV-'+k).textContent));
-   ok(/Woche: \d+ von \d+ Einheiten/.test(v[0])&&v[1]==='noch nie'&&v[2]==='Plan erstellen'&&/Heute frei: [\d.]+ kcal/.test(v[3])&&v[4]==='3× Gym · 2× Lauf'&&v[5]==='noch keine Einheit','Kennzahlen: '+v.join(' | '));
-   ok(await page.evaluate(()=>[...document.querySelectorAll('[data-orb]')].map(x=>x.textContent).join('|')).then(t=>/Training prüfen/.test(t)&&/Coach-Check/.test(t)&&/Trainings.?volumen/.test(t)&&/Plan-Assistent/.test(t)&&/Plan dieser Woche/.test(t)&&/Trainings.?woche/.test(t)),'Label in den Kreisen');
+   ok(await page.evaluate(()=>{const R=[...document.querySelectorAll('#v-dash .orbs')].map(g=>[...g.querySelectorAll('[data-orb]')].map(x=>x.getBoundingClientRect()));const [a,b]=R;return R.length===2&&a.length===3&&a[0].top===a[1].top&&a[2].top>a[0].top&&Math.abs(a[2].width-(a[1].right-a[0].left))<2&&b.length===2&&b[0].top===b[1].top}),'Training: zwei Kacheln + eine breite; Planung: zwei nebeneinander');
+   ok(!(await page.$('[data-orb="pa"]'))&&!(await page.$('#orbP-pa')),'Kein Plan-Assistent mehr oben auf der Startseite');
+   const v=await page.evaluate(()=>['tr','coach','wp','wk','vol'].map(k=>document.getElementById('orbV-'+k).textContent));
+   ok(/Woche: \d+ von \d+ Einheiten/.test(v[0])&&v[1]==='noch nie'&&/Heute frei: [\d.]+ kcal/.test(v[2])&&v[3]==='3× Gym · 2× Lauf'&&v[4]==='noch keine Einheit','Kennzahlen: '+v.join(' | '));
+   ok(await page.evaluate(()=>[...document.querySelectorAll('[data-orb]')].map(x=>x.textContent).join('|')).then(t=>/Training prüfen/.test(t)&&/Coach-Check/.test(t)&&/Trainings.?volumen/.test(t)&&!/Plan-Assistent/.test(t)&&/Plan dieser Woche/.test(t)&&/Trainings.?woche/.test(t)),'Label in den Kreisen');
    ok(await page.evaluate(()=>[...document.querySelectorAll('.orbp')].every(p=>!p.classList.contains('open')&&p.getBoundingClientRect().height<1)),'Alle zu: nehmen keinen Platz ein');
    const h=await page.evaluate(()=>{const a=document.querySelectorAll('.orbs')[0].getBoundingClientRect().top,b=document.querySelectorAll('.orbs')[1].getBoundingClientRect().bottom;return Math.round(b-a)});
    ok(h<420,'Fünf Funktionen brauchen nur '+h+' px Höhe');
-   for(const [k,txt] of [['tr','Training prüfen'],['coach','Coach-Check'],['vol','Trainingsvolumen'],['pa','Plan-Assistent starten'],['wp','Diese Woche'],['wk','Gym-Tage']]){
+   for(const [k,txt] of [['tr','Training prüfen'],['coach','Coach-Check'],['vol','Trainingsvolumen'],['wp','Diese Woche'],['wk','Gym-Tage']]){
      await page.click(`[data-orb="${k}"]`);await page.waitForTimeout(450);
      const st=await page.evaluate(k=>{const p=document.getElementById('orbP-'+k);return {open:p.classList.contains('open'),h:p.getBoundingClientRect().height,txt:p.innerText,exp:document.querySelector(`[data-orb="${k}"]`).getAttribute('aria-expanded'),others:[...document.querySelectorAll('.orbp.open')].length}},k);
      ok(st.open&&st.h>60&&st.exp==='true'&&st.others===1&&st.txt.includes(txt),'Kreis '+k+' klappt auf (Inhalt „'+txt+'“, '+Math.round(st.h)+' px)');
@@ -433,8 +434,8 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    await page.click('[data-orb="tr"]');await page.waitForTimeout(100);await page.click('[data-orb="tr"]');await page.waitForTimeout(450);
    ok(await page.evaluate(()=>!document.querySelector('.orbp.open')),'Erneuter Tap klappt zu');
    ok(await page.evaluate(()=>{const p=document.getElementById('orbP-coach');return getComputedStyle(p).transitionDuration.split(',').some(x=>parseFloat(x)>0)}),'Aufklappen ist animiert');
-   await page.click('[data-orb="pa"]');await page.waitForTimeout(400);await page.click('#orbP-pa [data-pa-open]');await page.waitForTimeout(300);
-   ok(await page.isVisible('#paSheet'),'Plan-Assistent startet direkt aus dem Kreis');await page.click('#paSheet .sheet-x');
+   await page.evaluate(()=>{$('setCard').open=true});await page.waitForTimeout(200);await page.click('#setCard [data-pa-open]');await page.waitForTimeout(300);
+   ok(await page.isVisible('#paSheet'),'Plan-Assistent startet aus den Einstellungen');await page.click('#paSheet .sheet-x');
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
   console.log('3 · Tagesplanung im Voraus');

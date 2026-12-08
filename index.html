@@ -828,17 +828,9 @@ input.dde::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
     <div class="card orbcard"><div class="row sb"><h2 data-ico="dumbbell">Trainingsvolumen</h2></div><div class="ex-last">kg × Wiederholungen pro Einheit · Klimmzüge und Beinheben mit Körpergewicht + Zusatzgewicht</div><div id="cVol"></div></div>
     </div></div>
     <div class="orbs o3" role="group" aria-label="Planung">
-      <button class="orb" data-orb="pa" aria-expanded="false" aria-controls="orbP-pa"><span class="oi" data-ico-raw="checkin"></span><span class="ol">Plan-Assistent</span><span class="ov" id="orbV-pa">–</span></button>
       <button class="orb" data-orb="wp" aria-expanded="false" aria-controls="orbP-wp"><span class="oi" data-ico-raw="cal"></span><span class="ol">Plan dieser Woche</span><span class="ov" id="orbV-wp">–</span></button>
       <button class="orb" data-orb="wk" aria-expanded="false" aria-controls="orbP-wk"><span class="oi" data-ico-raw="route"></span><span class="ol">Trainings&shy;woche</span><span class="ov" id="orbV-wk">–</span></button>
     </div>
-    <div class="orbp" id="orbP-pa" aria-hidden="true" inert><div class="orbin"><button class="orbx" data-orbx="pa" aria-label="Schließen">✕</button>
-    <div class="card orbcard" id="paCard">
-      <div class="row sb"><h2 data-ico="checkin">Plan-Assistent</h2><span class="label" id="paState"></span></div>
-      <div class="ex-last">Ein paar Fragen zu Ziel, Erfahrung, Trainingstagen und dir – Formora erstellt daraus deinen Trainingsplan, deine Woche und dein Kalorienziel.</div>
-      <button class="btn ghost" data-pa-open="1">Plan-Assistent starten</button>
-    </div>
-    </div></div>
     <div class="orbp" id="orbP-wp" aria-hidden="true" inert><div class="orbin"><button class="orbx" data-orbx="wp" aria-label="Schließen">✕</button>
     <div class="card orbcard" id="wpCard"><div class="row sb"><h2 data-ico="cal">Plan dieser Woche</h2></div><div id="wpBody"></div></div>
     </div></div>
@@ -888,6 +880,9 @@ input.dde::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
     <details class="card" id="setCard">
       <summary><h2 data-ico="gear">Einstellungen</h2></summary>
       <div class="notice warn"><b>Datenschutz:</b> Wer diesen Link hat, sieht deine Daten – nicht teilen.</div>
+      <div class="pick" id="paCard"><div class="row sb"><span class="label">Plan-Assistent</span><span class="label" id="paState"></span></div>
+        <div class="ex-last">Ein paar Fragen zu Ziel, Erfahrung, Trainingstagen und dir – Formora erstellt daraus deinen Trainingsplan, deine Woche und dein Kalorienziel.</div>
+        <button class="btn ghost" data-pa-open="1">Plan-Assistent starten</button></div>
       <label class="f">Start Woche 1 des Laufplans (Montag)<input type="date" id="startDate"></label>
       <div class="pick" id="goalBox"><span class="label">Ziel</span>
         <div class="chips" id="sGoal" role="group" aria-label="Ziel"><button class="chip" data-g="cut" aria-pressed="false">Abnehmen</button><button class="chip" data-g="keep" aria-pressed="false">Halten</button><button class="chip" data-g="bulk" aria-pressed="false">Zunehmen</button></div>
@@ -4115,7 +4110,6 @@ function renderOrbs(){
   set("tr",W.plan?"Woche: "+W.done+" von "+W.plan+" Einheiten":"noch kein Training geplant");
   set("coach",$("coachState").textContent||"starten");
   {const ses=[...S.sessions].filter(x=>isDate(x.date)).sort(byDate),l=ses[ses.length-1];set("vol",l?"Letzte: "+f0(volume(l))+" kg":"noch keine Einheit")}
-  const r=S.settingsRaw;set("pa",r.planBy==="assistent"&&isDate(r.planAt)?"Plan vom "+fmtDM(r.planAt):"Plan erstellen");
   const B=dayBudget(today());set("wp",B.total?(B.free>=0?"Heute frei: "+f0(B.free)+" kcal":f0(-B.free)+" kcal drüber"):"Tage planen");
   const sc=schedOf(planInfo(today()).mode);set("wk",(sc.gym.length||sc.run.length)?sc.gym.length+"× Gym · "+sc.run.length+"× Lauf":"Tage festlegen");
   const ae=document.activeElement;if(orbOpen==="wp"&&!($("wpBody").contains(ae)&&ae.tagName==="INPUT"))renderWeekPlan();
