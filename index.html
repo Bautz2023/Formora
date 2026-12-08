@@ -196,7 +196,9 @@ body.resting .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .ment .d{grid-column:1;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ment .k{grid-column:2;grid-row:1/3;font:600 15px var(--display);font-variant-numeric:tabular-nums}
 div.ment{cursor:default}
-.madd{align-self:flex-start;background:none;border:0;color:var(--accent);font:700 13.5px var(--display);letter-spacing:.04em;text-transform:uppercase;padding:10px 0 4px;cursor:pointer}
+.mhead{align-items:center}.mhead .mr{display:flex;align-items:center;gap:10px}
+.madd{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:0;background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent);font:700 20px/1 var(--display);display:grid;place-items:center;padding:0;cursor:pointer}
+.madd:active{transform:scale(.94)}
 .ffbody{display:flex;flex-direction:column;gap:10px}
 .fdsearch{display:flex;gap:8px;align-items:stretch;position:sticky;top:-12px;z-index:2;background:var(--bg);padding-block:4px}
 .fdsearch input{flex:1}
@@ -697,6 +699,70 @@ details.tree summary .gpv{margin-left:auto}
 .odot{position:absolute;top:13%;right:17%;width:10px;height:10px;border-radius:50%;background:var(--accent)}
 #rtCard>.row.sb:first-child{padding-right:40px}
 #bodyKg{display:flex;flex-direction:column;gap:14px}
+/* v86 Layout: Schritte kompakt, Erholung mit Smileys */
+.stepbox.sbx{grid-template-columns:auto 1fr auto;gap:12px}
+.stepbox.sbx .rw,.stepbox.sbx .rw svg.r{width:64px;height:64px}
+.stepbox.sbx .rw .ic svg{width:20px;height:20px}
+.stepbox.sbx .big .num{font-size:26px}
+.stepbox.sbx .stn{min-width:0}
+.stin{display:flex;gap:6px;align-items:center}
+.stin input{width:92px;min-height:44px}
+.stin .btn{min-height:44px;padding:0 14px}
+@media (max-width:370px){.stepbox.sbx{grid-template-columns:auto 1fr}.stin{grid-column:1/-1}.stin input{flex:1;width:auto}}
+.scale.emo{grid-template-columns:86px 1fr}
+.scale.emo .seg .chip{font-size:20px;line-height:1;padding:8px 0;min-height:42px}
+.scale.emo .seg .chip[aria-pressed="true"]{background:var(--accent)}
+.scale.emo small{grid-column:2}
+.rcsum{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-radius:var(--r-sm);background:var(--sunk);color:var(--ink);padding:11px 12px;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.rcsum .pen{color:var(--muted);flex:0 0 auto}
+.rcbody{display:flex;flex-direction:column;gap:12px}
+.rcbody[hidden]{display:none}
+/* v86 Kreise → Listenkacheln (2 Spalten) */
+.orbs.o3{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;justify-items:stretch}
+.orbs.o3>.orb,.orbs.o3.c2>.orb:first-of-type,.orbs.o3.c1>.orb:first-of-type{grid-column:auto}
+.orbs.o3>.orb.wide{grid-column:1/-1}
+.orb{max-width:none;aspect-ratio:auto;border-radius:14px;display:grid;grid-template-columns:34px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;row-gap:2px;align-items:center;justify-items:start;text-align:left;padding:11px 10px 11px 11px;min-height:62px}
+.orb .oi{grid-row:1/3;width:34px;height:34px;padding:7px;border-radius:10px;background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.orb .ol,.orbs.o3 .orb .ol{grid-column:2;font:650 13.5px/1.2 var(--display);text-align:left}
+.orb .ov,.orbs.o3 .orb .ov{grid-column:2;font-size:11.5px;text-align:left;-webkit-line-clamp:2}
+.orb::after{content:"›";grid-column:3;grid-row:1/3;color:var(--muted);font:500 20px/1 var(--display);transition:transform .2s}
+.orb[aria-expanded="true"]{box-shadow:0 0 0 2px var(--accent),var(--lift,none);transform:none}
+.orb[aria-expanded="true"]::after{transform:rotate(90deg)}
+.orb:active{transform:scale(.98)}
+.odot{top:8px;right:8px;width:8px;height:8px}
+/* v86 Heute-Karte: dezente Auswahl, ruhige Zahlenreihe */
+#todayCard .seg2{display:flex;flex-wrap:wrap;gap:8px}
+#todayCard .segb{flex:0 1 auto;min-height:40px;border-radius:999px;padding:0 16px;font-size:14.5px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--edge,var(--line))}
+#todayCard .segb[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+#todayCard .segb svg{width:17px!important;height:17px!important}
+.tnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.tn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.tn b{font:700 22px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.tn b small{font:500 12px var(--body);color:var(--muted);margin-left:3px}
+.tn .tl2{font-size:12.5px;color:var(--ink);font-weight:600}
+.tn .ts{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tbar{display:block;width:70%;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:4px}
+.tbar>i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.tn.over .tbar>i{background:var(--bad)}
+.tnote{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;font-size:13.5px}
+.lnk{border:0;background:none;padding:0;color:var(--accent);font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+/* v86 Gym-Auswahl ausgeschrieben, wischbar */
+.pkg{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -2px;padding:2px}
+.pkg::-webkit-scrollbar{display:none}
+.pkg .chip{flex:0 0 auto;padding:9px 14px;white-space:nowrap;scroll-snap-align:start}
+/* v86 deutsche Datumsanzeige */
+.dwrap{position:relative;display:block;min-width:0}
+input.dde{color:transparent;cursor:pointer}
+input.dde::-webkit-datetime-edit{color:transparent}
+input.dde::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
+.dtx{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;pointer-events:none;font:500 16px var(--body);color:var(--ink);white-space:nowrap;overflow:hidden}
+.dtx>span{overflow:hidden;text-overflow:ellipsis}
+.dtx svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:var(--muted);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dtx.ph{color:var(--muted)}
+.dnc .dwrap{display:inline-block}
+.dnc input.dde{width:150px;padding:6px 10px}
+.dnc .dtx{justify-content:center;gap:6px;font-size:13.5px;color:var(--muted);padding:0 6px}
+.dnc .dtx svg{width:15px;height:15px}
 </style>
 
 <div class="wrap">
@@ -725,9 +791,9 @@ details.tree summary .gpv{margin-left:auto}
 
     <div class="card" id="stepsCard">
       <div class="row sb"><h2 data-ico="steps">Schritte</h2><div class="chips" id="stDay"><button class="chip sm ink" data-d="0" aria-pressed="true">Heute</button><button class="chip sm ink" data-d="-1" aria-pressed="false">Gestern</button></div></div>
-      <div class="stepbox"><div class="rw"><span id="stRing"></span><span class="ic" data-ico-raw="steps"></span></div>
-        <div><div class="big"><span class="num" id="stNum">–</span></div><div class="label" id="stGoal">von – Schritten</div></div></div>
-      <div class="row" style="align-items:flex-end"><label class="f">Schritte laut iPhone Health / Garmin<input id="stIn" inputmode="numeric" maxlength="7" placeholder="z. B. 8450" autocomplete="off"></label><button class="btn" id="stSave">Speichern</button></div>
+      <div class="stepbox sbx"><div class="rw"><span id="stRing"></span><span class="ic" data-ico-raw="steps"></span></div>
+        <div class="stn"><div class="big"><span class="num" id="stNum">–</span></div><div class="label" id="stGoal">von – Schritten</div></div>
+        <div class="stin"><input id="stIn" inputmode="numeric" maxlength="7" placeholder="8450" autocomplete="off" aria-label="Schritte laut iPhone Health / Garmin" title="Schritte laut iPhone Health / Garmin"><button class="btn" id="stSave" aria-label="Schritte speichern">OK</button></div></div>
       <div class="notice" id="stKcal"></div>
       <div class="ex-last" id="stInfo"></div>
       <details class="tree fold"><summary>Verlauf 14 Tage anzeigen</summary><div class="foldin"><div class="chart" id="cSteps"></div></div></details>
@@ -736,8 +802,9 @@ details.tree summary .gpv{margin-left:auto}
 
     <div class="card" id="recovCard">
       <div class="row sb"><h2 data-ico="moon">Erholung heute</h2><span class="label" id="recovState"></span></div>
-      <div id="recov"></div>
-      <label class="f" style="max-width:180px">Ruhepuls (optional)<input id="dRest" inputmode="numeric" placeholder="z. B. 52"></label>
+      <button class="rcsum" id="recovSum" hidden aria-label="Erholung bearbeiten"></button>
+      <div class="rcbody" id="recovBody"><div id="recov"></div>
+      <label class="f" style="max-width:180px">Ruhepuls (optional)<input id="dRest" inputmode="numeric" placeholder="z. B. 52"></label></div>
       <div class="ex-last" id="recovHk"></div>
     </div>
 
@@ -1330,7 +1397,7 @@ details.tree summary .gpv{margin-left:auto}
   <button role="tab" id="tab-gym" data-v="gym" aria-controls="v-gym" aria-selected="false">Gym</button>
   <button role="tab" id="tab-run" data-v="run" aria-controls="v-run" aria-selected="false">Lauf</button>
   <button role="tab" id="tab-food" data-v="food" aria-controls="v-food" aria-selected="false">Essen</button>
-  <button role="tab" id="tab-body" data-v="body" aria-controls="v-body" aria-selected="false"><span class="tl">Gewicht / Formupdate</span></button>
+  <button role="tab" id="tab-body" data-v="body" aria-controls="v-body" aria-selected="false"><span class="tl">Körper</span></button>
 </div></nav>
 <div class="timer" id="timer" hidden role="timer" aria-live="off"><b id="restTime">2:00</b><span id="restName">Pause</span><button id="restPlus">+30 s</button><button id="restStop">Stopp</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastT"></span><button id="toastUndo" hidden>Rückgängig</button></div>
@@ -1351,7 +1418,7 @@ let TEMPLATES={
 const GYM_ORDER=["push","pull","ok"];   // Reihenfolge im Wochenplan (Rotation)
 /** Alle wählbaren Einheiten (Startseite, Gym-Tab, Plan-Editor). Neue Einheit = Eintrag hier + Vorlage in TEMPLATES */
 const GYM_ALL=["ok","uk","gk","push","pull","beine"];
-const GYM_LBL={ok:"OK",uk:"UK",gk:"GK",push:"Push",pull:"Pull",beine:"Beine"};
+const GYM_LBL={ok:"Oberkörper",uk:"Unterkörper",gk:"Ganzkörper",push:"Push",pull:"Pull",beine:"Beine"};
 const DEFAULT_TEMPLATES=JSON.parse(JSON.stringify(TEMPLATES));
 /* Übungsdatenbank: [Name, Muskelgruppe, Gerät, Flags] – c = Grundübung (3:00 Pause), l = Beine (+5 kg), b = 0 kg erlaubt, v = Volumen mit Körpergewicht,
    s = Halteübung (Sekunden statt Wdh., v64), x = Calisthenics, a = Skill für Fortgeschrittene (nicht im Plan-Assistenten) */
@@ -1991,6 +2058,22 @@ function refreshDates(){
   if(!mealChosen)meal=autoMeal();
 }
 Object.keys(DATE_IDS).forEach(id=>$(id).addEventListener("change",()=>{touched[id]=$(id).value!==today();touchedDay=today()}));
+/* v86 Datumsfelder deutsch anzeigen („Di., 8. Dez.“) – das echte Feld bleibt darunter (Wert YYYY-MM-DD, Kalender beim Tippen) */
+const WDS=["So.","Mo.","Di.","Mi.","Do.","Fr.","Sa."],MOS=["Jan.","Feb.","März","Apr.","Mai","Juni","Juli","Aug.","Sept.","Okt.","Nov.","Dez."];
+function dateDe(ds){if(!isDate(ds))return "";const [y,m,d]=ds.split("-").map(Number),w=new Date(Date.UTC(y,m-1,d)).getUTCDay();
+  return WDS[w]+", "+d+". "+MOS[m-1]+(y!==+today().slice(0,4)?" "+y:"")}
+const VAL_D=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");
+function dateTx(el){const t=el.parentElement&&el.parentElement.querySelector(":scope>.dtx>span");if(!t)return;const v=dateDe(VAL_D.get.call(el)),s=v||"Datum wählen";
+  if(t.textContent!==s)t.textContent=s;t.parentElement.classList.toggle("ph",!v)}
+function deDates(root=document){root.querySelectorAll('input[type="date"]:not(.dde)').forEach(el=>{
+  el.classList.add("dde");const w=document.createElement("span");w.className="dwrap";el.before(w);w.append(el);
+  const t=document.createElement("span");t.className="dtx";t.setAttribute("aria-hidden","true");t.innerHTML="<span></span>"+icoSvg("cal");w.append(t);
+  Object.defineProperty(el,"value",{configurable:true,get(){return VAL_D.get.call(this)},set(v){VAL_D.set.call(this,v);dateTx(this)}});
+  el.addEventListener("input",()=>dateTx(el));el.addEventListener("change",()=>dateTx(el));
+  el.addEventListener("click",()=>{try{el.showPicker&&el.showPicker()}catch(e){}});dateTx(el)})}
+function pkgScroll(){document.querySelectorAll(".pkg:not([data-sc])").forEach(g=>{g.dataset.sc="1";const c=g.querySelector('[aria-pressed="true"]');
+  if(c){const d=c.getBoundingClientRect().left-g.getBoundingClientRect().left;if(d+c.offsetWidth>g.clientWidth)g.scrollLeft=d-8}})}
+queueMicrotask(()=>{deDates();pkgScroll();new MutationObserver(()=>{deDates();pkgScroll()}).observe(document.body,{childList:true,subtree:true})});
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="hidden"){hiddenAt=Date.now();saveDraftNow();return}
   if(hiddenAt&&Date.now()-hiddenAt>30*60e3)mealChosen=false;
@@ -2198,10 +2281,10 @@ function renderFood(){
   const groupOf=x=>MEALS.includes(x.meal)?x.meal:"Sonstiges",slots=MEALS.concat(E.list.some(x=>groupOf(x)==="Sonstiges")?["Sonstiges"]:[]);
   setHTML($("diary"),slots.map(m=>{const L=E.list.filter(x=>groupOf(x)===m).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
     const k=sum(L.map(x=>N(x.kcal)));
-    return h`<section class="msec" data-sec="${m}"><div class="mhead"><span class="mn">${mealLbl(m)}${m==="Snack 2"?h` <span class="mm">abends</span>`:""}</span><span class="mk">${L.length?f0(k):""}</span></div>
+    return h`<section class="msec" data-sec="${m}"><div class="mhead"><span class="mn">${mealLbl(m)}${m==="Snack 2"?h` <span class="mm">abends</span>`:""}</span><span class="mr"><span class="mk">${L.length?f0(k):""}</span>${m==="Sonstiges"?"":h`<button class="madd" data-meal="${m}" aria-label="${mealLbl(m)}: Lebensmittel hinzufügen">+</button>`}</span></div>
       ${L.map(x=>{const inner=h`<span class="t">${x.name}</span><span class="d">${mealDetail(x)}</span><span class="k">${f0(x.kcal)}</span>`;
         return db&&PATH_RE.test("meals/"+x.id)?h`<button class="ment" data-edit="meals/${x.id}">${inner}</button>`:h`<div class="ment">${inner}</div>`})}
-      ${m==="Sonstiges"?"":h`<button class="madd" data-meal="${m}">+ Lebensmittel hinzufügen</button>`}</section>`}));
+</section>`}));
   renderNut(E,T);
   // Pop-up der gewählten Mahlzeit
   const open=!$("mealSheet").hidden,sm=sheetMeal||meal;
@@ -2315,7 +2398,7 @@ function eatPlanOf(ds,T){
 }
 function renderEatPlan(ds,T,E){
   const P=eatPlanOf(ds,T),kg=P.kg,isToday=ds===today(),past=ds<today();
-  $("epTitle").textContent=isToday?"Heute essen":"Essen-Plan";$("epDay").textContent=isToday?"":ds===addDays(today(),1)?"Morgen":fmtD(ds);
+  setHTML($("epTitle"),h`${ico("fork")}${isToday?"Heute essen":"Essen-Plan"}`);$("epDay").textContent=isToday?"heute":ds===addDays(today(),1)?"Morgen":fmtD(ds);
   const runLbl=P.race?"Halbmarathon":"Lauf "+fmtKm(P.km)+" km",evLbl=x=>x.k==="gym"?"Krafttraining":x.k==="run"?runLbl:"Gym + "+runLbl;
   const typ=T.load?"Kohlenhydrat-Loading":P.race?"Wettkampftag":P.gymOn&&P.km?"Gym + Lauf":P.km?(P.runMin>=75?"Langer Lauf":"Lauftag"):P.gymOn?"Gym-Tag":"Ruhetag";
   const cg=fmtNum(T.c/kg,1),why=T.load?"Das Defizit pausiert, Fett geht runter, Kohlenhydrate hoch auf ca. "+f0(T.c)+" g ("+cg+" g/kg).":P.km?"Die Extra-Kalorien gehen fast komplett in Kohlenhydrate ("+cg+" g/kg). Eiweiß bleibt gleich.":P.gymOn?"Etwas mehr Kohlenhydrate ("+cg+" g/kg), Eiweiß wie immer. Wichtig sind der Snack vorher und Eiweiß danach.":"Weniger Kohlenhydrate ("+cg+" g/kg), Eiweiß bleibt gleich – gleichmäßig über den Tag verteilen.";
@@ -2354,9 +2437,8 @@ function renderEatPlan(ds,T,E){
   const items=[...P.meals.map(M=>({t:M.t,html:mealStep(M)})),...P.ev.map(x=>({t:x.h,html:trStep(x)})),...P.ev.filter(x=>x.early).map(x=>({t:x.h-.6,html:earlyStep(x)}))].sort((a,b)=>a.t-b.t);
   const anyTr=P.ev.length>0,cur=dailyOn(ds),at=cur&&hourOk(cur.trainAt)?+cur.trainAt:null,shown=anyTr?P.ev[0].h:null;
   const chips=anyTr?h`<div class="ep-tt"><span class="label">Training:</span>${TT_CHIPS.map(([v,l])=>h`<button class="chip sm ink" data-tat="${v}" aria-pressed="${shown===v}"${raw(db&&!past?"":" disabled")}>${l}</button>`)}</div>`:"";
-  setHTML($("epBody"),h`<div class="ep-typ"><b>${typ}${evTxt?" · "+evTxt:""}</b><br>${f0(T.total)} kcal. ${why}</div>
+  setHTML($("epBody"),h`<div class="ep-typ"><b>${typ}${evTxt?" · "+evTxt:""}</b><br>${f0(T.total)} kcal · Kohlenhydrate ${cg} g/kg. ${why}</div>
     ${raw(chips)}${notes.map(raw)}
-    <div class="ep-mg"><div><b>${f0(T.p)} g</b><span>Eiweiß · ${fmtNum(T.p/kg,1)} g/kg</span></div><div><b>${f0(T.c)} g</b><span>Kohlenhydrate · ${cg} g/kg</span></div><div><b>${f0(T.f)} g</b><span>Fett · ${fmtNum(T.f/kg,1)} g/kg</span></div></div>
     <div class="ep-tl">${items.map(x=>raw(x.html))}</div>`);
   const opts=sel=>[...Array(18)].map((_,i)=>{const v=i+5;return h`<option value="${v}"${raw(v===sel?" selected":"")}>${v} Uhr</option>`});
   if(document.activeElement!==$("epGym"))setHTML($("epGym"),opts(trainHour("","gym")));
@@ -3831,7 +3913,11 @@ $("bDate").addEventListener("change",()=>{const de=checkDate($("bDate").value);i
 /* =====================================================================
    Erholung (daily/{YYYY-MM-DD})
    ===================================================================== */
-const SCALES=[["sleep","Schlaf","1 = sehr schlecht · 5 = super"],["energy","Energie","1 = leer · 5 = voller Energie"],["soreness","Muskelkater","1 = keiner · 5 = stark"]];
+const SCALES=[["sleep","Schlaf","😫 sehr schlecht … 😄 super"],["energy","Energie","😫 leer … 😄 voller Energie"],["soreness","Muskelkater","🙂 keiner … 😫 stark"]];
+/** v86 Smileys statt 1–5 (gespeichert wird weiter 1–5; Muskelkater: 1 = keiner) */
+const SC_EMO={sleep:["😫","😕","😐","🙂","😄"],energy:["😫","😕","😐","🙂","😄"],soreness:["🙂","😐","😕","😣","😫"]};
+const SC_WORD={sleep:["sehr schlecht","schlecht","mittel","gut","super"],energy:["leer","niedrig","mittel","gut","voll"],soreness:["kein","wenig","etwas","deutlicher","starker"]};
+let recEdit=false;
 /** Training eines Tages aussetzen / wieder aufnehmen (daily.skipGym / daily.skipRun); kcal-Ziel passt sich über planDay an */
 /** Training für einen Tag hinzufügen/entfernen (daily.addGym, daily.addRun, daily.addRunKind) – kcal-Ziel passt sich an */
 async function setAdd(o,ds=today()){
@@ -3875,11 +3961,15 @@ $("recov").onclick=e=>{const b=e.target.closest("[data-sc]");if(!b)return;const 
   if(!SCALES.some(s=>s[0]===f))return;const cur=dailyOn(today()),val=+v;
   b.parentElement.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b&&!(cur&&N(cur[f])===val)));
   saveDaily({[f]:cur&&N(cur[f])===val?null:val})};
+$("recovSum").onclick=()=>{recEdit=true;renderRecovery();const b=$("recov").querySelector("button");if(b)b.focus()};
 $("dRest").addEventListener("change",()=>{const s=$("dRest").value.trim(),v=s?num(s):null;
   if(s&&!inR(v,LIMITS.restHr)){toast("Ruhepuls 30–120");return}saveDaily({restHr:v!=null?Math.round(v):null})});
 function renderRecovery(){
   const d=dailyOn(today());
-  setHTML($("recov"),SCALES.map(([f,lab,hint])=>h`<div class="scale"><span class="label">${lab}</span><div class="seg" role="group" aria-label="${lab}">${[1,2,3,4,5].map(v=>h`<button class="chip sm ink" data-sc="${f}:${v}" aria-pressed="${!!d&&N(d[f])===v}" aria-label="${lab} ${v} von 5">${v}</button>`)}</div><small>${hint}</small></div>`));
+  setHTML($("recov"),SCALES.map(([f,lab,hint])=>h`<div class="scale emo"><span class="label">${lab}</span><div class="seg" role="group" aria-label="${lab}">${[1,2,3,4,5].map(v=>h`<button class="chip sm ink" data-sc="${f}:${v}" aria-pressed="${!!d&&N(d[f])===v}" aria-label="${lab} ${v} von 5 (${SC_WORD[f][v-1]})" title="${SC_WORD[f][v-1]}">${SC_EMO[f][v-1]}</button>`)}</div><small>${hint}</small></div>`));
+  const full=!!d&&SCALES.every(([f])=>N(d[f])>=1&&N(d[f])<=5),fold=full&&!recEdit;
+  $("recovSum").hidden=!fold;$("recovBody").hidden=fold;
+  if(full)setHTML($("recovSum"),h`<span>😴 Schlaf ${SC_WORD.sleep[N(d.sleep)-1]} · ⚡ Energie ${SC_WORD.energy[N(d.energy)-1]} · 💪 ${SC_WORD.soreness[N(d.soreness)-1]} Muskelkater${d.restHr?" · ♥ "+d.restHr:""}</span><span class="pen" aria-hidden="true">✎</span>`);
   if(document.activeElement!==$("dRest"))$("dRest").value=d&&d.restHr?d.restHr:"";
   $("recovState").textContent=d&&(d.sleep||d.energy||d.soreness)?"gespeichert":"";
   $("recovHk").textContent=d&&N(d.sleepH)>0?"Schlaf laut Uhr: "+fmtSleep(N(d.sleepH)):"";
@@ -3904,10 +3994,10 @@ function renderSteps(){
   const t=today(),ds=addDays(t,stOff),d=dailyOn(ds),v=d&&d.steps!=null?N(d.steps):null,g=CFG.stepGoal;
   $("stDay").querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.d===stOff));
   $("stNum").textContent=v!=null?f0(v):"–";$("stGoal").textContent="von "+f0(g)+" Schritten"+(v!=null&&v>=g?" · Ziel erreicht":"");
-  setHTML($("stRing"),ringSvg(v!=null?v/g:0,{size:96,stroke:10,cls:"r"}));
-  if(document.activeElement!==$("stIn")&&!$("stIn").value)$("stIn").placeholder=v!=null?"aktuell "+f0(v):"z. B. 8450";
+  setHTML($("stRing"),ringSvg(v!=null?v/g:0,{size:64,stroke:7,cls:"r"}));
+  if(document.activeElement!==$("stIn")&&!$("stIn").value)$("stIn").placeholder=v!=null?f0(v):"8450";
   const last7=[...Array(7)].map((_,i)=>dailyOn(addDays(t,i-6))).filter(x=>x&&x.steps!=null).map(x=>N(x.steps));
-  $("stInfo").textContent=(last7.length?"Ø 7 Tage "+f0(avg(last7))+" · "+last7.filter(x=>x>=g).length+"/"+last7.length+" Tage im Ziel · ":"")+(v==null?"Ohne Eingabe rechnet Formora mit "+f0(STEP_ASSUMED)+" Schritten – trag am Abend die echte Zahl ein.":"Schritte über "+f0(stepBase())+" erhöhen das kcal-Ziel, darunter ändert sich nichts.");
+  $("stInfo").textContent=(last7.length?"Ø 7 Tage "+f0(avg(last7))+" · "+last7.filter(x=>x>=g).length+"/"+last7.length+" Tage im Ziel · ":"")+"Schritte über "+f0(stepBase())+" erhöhen das kcal-Ziel, darunter ändert sich nichts.";
   const days=[...Array(14)].map((_,i)=>addDays(t,i-13)),vals=days.map(x=>{const r=dailyOn(x);return r&&r.steps!=null?N(r.steps):0});
   setHTML($("cSteps"),vals.some(Boolean)?h`${barChart(days.map(x=>fmtD(x).slice(0,2)),vals,days.map(()=>g),"var(--accent)","Schritte der letzten 14 Tage: Ø "+f0(avg(vals.filter(Boolean)))+", Ziel "+f0(g))}<div class="legend"><span style="--c:var(--accent)">Schritte</span><span style="--c:var(--sunk)">Ziel</span></div>`:"");
   {const T=targetFor(ds),lbl=stOff?"gestern":"heute",d=T.total-T.totAssumed;
@@ -3934,7 +4024,7 @@ function renderToday(){
   parts.push(pickBox(t));
   if(wc&&!wc.end)parts.push(h`<div class="notice">Workout läuft seit ${wcClockTxt(wc.start)} Uhr <button class="chip sm" data-go="gym">Zum Training</button></div>`);
   if(lowRecovery(dl))parts.push(h`<div class="notice warn"><b>Erholung niedrig</b> (Schlaf/Energie Ø ${fmtNum(avg([dl.sleep,dl.energy].map(N).filter(x=>x>0)),1)}): Qualität heute auf einen normalen Lauf reduzieren oder Wiederholungen streichen.</div>`);
-  if(d.wd===okWd()&&!S.checkins.some(x=>x.id===monday(t)))parts.push(h`<div class="notice"><b>Heute ist Foto-Tag:</b> nach dem Training „${TEMPLATES.ok.name}“ ein Foto von vorne fürs Formupdate machen.<div><button class="btn ghost" data-go="check">Zum Formfoto</button></div></div>`);
+  if(d.wd===okWd()&&!S.checkins.some(x=>x.id===monday(t)))parts.push(h`<div class="notice tnote">📸 <span><b>Foto-Tag:</b> nach „${TEMPLATES.ok.name}“ ein Foto von vorne. <button class="lnk" data-go="check">Zum Formfoto</button></span></div>`);
   let go="food",goTxt="Essen eintragen";
   if(d.run){const R=runSession(t);go="run";goTxt="Lauf eintragen";
     parts.push(h`<details class="tree" data-tree="run"${raw(todayOpen.has("run")?" open":"")}><summary>Lauf · ${R.title} <span>Warm-up · Hauptteil · Cool-down</span></summary>
@@ -3947,11 +4037,11 @@ function renderToday(){
         return h`<li><span>${n} <span class="ex-target" style="font-size:14px">${c} × ${tg}</span></span><span class="ex-last">${last?"zuletzt "+last.map(s=>fmtKg(s.kg)+"×"+N(s.reps)).join(", "):"noch keine Werte"}${pr?h` · <b class="ex-prog${pr.up?" up":""}">${pr.text}</b>`:""}</span></li>`})}</ul></details>`)}
   if(!d.run&&!d.gym)parts.push(h`<div class="ex-last">Ruhetag – locker gehen, Mobility, gut essen und schlafen. Kalorienziel ${f0(T.total)} kcal${T.stepsIn==null?" (vorab mit "+f0(STEP_ASSUMED)+" Schritten)":" (mit "+f0(T.stepsIn)+" Schritten)"}.</div>`);
   const rest=T.total-E.k,G=goalDist();
-  const rg=(p,val,unit,lab,sub,over)=>h`<div class="rg"><div class="rw">${ringSvg(p,{over})}<div class="rv"><span>${val}<small>${unit}</small></span></div></div><div class="rl">${lab}<br><b>${sub}</b></div></div>`;
-  parts.push(h`<div class="rings">
+  const rg=(p,val,unit,lab,sub,over)=>h`<div class="tn${over&&p>1?" over":""}"><b>${val}<small>${unit}</small></b><span class="tl2">${lab}</span><span class="ts">${sub}</span><i class="tbar"><i style="width:${Math.min(100,Math.max(0,p*100))}%"></i></i></div>`;
+  parts.push(h`<div class="tnums">
     ${rg(T.total?E.k/T.total:0,f0(E.k),"kcal","Kalorien",rest>=0?"noch "+f0(rest):f0(-rest)+" drüber",true)}
     ${rg(T.p?E.p/T.p:0,f0(E.p),"g","Eiweiß","Ziel "+f0(T.p)+" g",false)}
-    ${rg(G?G.p:0,G?(G.done?"✓":fmtNum(G.left,1)):"–",G&&!G.done?"kg":"","Zum Zielgewicht",G&&G.done?"Ziel "+fmtKg(CFG.goalKg)+" kg erreicht":"Ziel "+fmtKg(CFG.goalKg)+" kg",false)}</div>`);
+    ${rg(G?G.p:0,G?(G.done?"✓":fmtNum(G.left,1)):"–",G&&!G.done?"kg":"","bis Ziel",G&&G.done?fmtKg(CFG.goalKg)+" kg erreicht":"Ziel "+fmtKg(CFG.goalKg)+" kg",false)}</div>`);
   if(hour>=18&&E.p<PROTEIN_EVENING)parts.push(h`<div class="notice warn">Protein erst ${f0(E.p)} g – bis ${PROTEIN_EVENING} g fehlen ${f0(PROTEIN_EVENING-E.p)} g.</div>`);
   parts.push(h`<button class="btn wide${go==="gym"?" gym":""}" data-go="${go}">Jetzt eintragen · ${goTxt.replace(" eintragen","")}</button>`);
   setHTML($("todayCard"),parts);
@@ -3977,7 +4067,7 @@ function pickBox(ds){
   return h`<div class="pick" data-pick="${ds}">
     <div class="seg2" role="group" aria-label="Training ${ds===today()?"heute":fmtD(ds)}">
       <button class="segb" data-pk-type="run" aria-pressed="${runOn}">${raw(icoSvg("run"))}Joggen${runDone.length?h` <span class="ck">✓</span>`:""}</button>
-      <button class="segb" data-pk-type="gym" aria-pressed="${gymOn}">${raw(icoSvg("dumbbell"))}Gym${gymDone.length?h` <span class="ck">✓</span>`:""}</button>
+      <button class="segb" data-pk-type="gym" aria-pressed="${gymOn}">${raw(icoSvg("dumbbell"))}Gym${gymOn&&gk?h`<span class="sgu">· ${GYM_LBL[gk]}</span>`:""}${gymDone.length?h` <span class="ck">✓</span>`:""}</button>
     </div>
     ${runDone.length?h`<div class="pkdone">✓ Lauf eingetragen: ${runDone.map(r=>fmtKm(r.km)+" km").join(" + ")}</div>`
       :d.run?h`<div class="pkrow"><div class="stepper"><button class="stp" data-pk-km="-0.5" aria-label="0,5 km weniger">−</button><input class="km-in" data-pk-kmin inputmode="decimal" aria-label="Kilometer" value="${fmtKm(km)}"><span>km</span><button class="stp" data-pk-km="0.5" aria-label="0,5 km mehr">+</button></div>
@@ -4067,7 +4157,7 @@ function renderKgWeek(){
   const diff=avg!=null&&pAvg!=null?avg-pAvg:null;
   const sub=avg==null?"Noch keine Wiegung in dieser Woche.":"Ø "+fmtNum(avg,1)+" kg aus "+got.length+(got.length===1?" Wiegung":" Wiegungen")
     +(diff!=null?" · "+(diff>0?"+":diff<0?"−":"±")+fmtNum(Math.abs(diff),1)+" kg zur Vorwoche":"");
-  setHTML(el,h`<div class="row sb"><h2 data-ico="chart">${kgWk===0?"Diese Woche":kgWk===-1?"Letzte Woche":"Woche ab "+fmtDM(mon)}</h2>
+  setHTML(el,h`<div class="row sb"><h2>${ico("chart")}${kgWk===0?"Diese Woche":kgWk===-1?"Letzte Woche":"Woche ab "+fmtDM(mon)}</h2>
     <span class="row" style="gap:6px"><button class="btn ghost" data-kgw="-1" aria-label="Woche davor">‹</button><button class="btn ghost" data-kgw="1" aria-label="Woche danach"${raw(kgWk>=0?" disabled":"")}>›</button></span></div>
     <div class="ex-last" id="kgWeekSub">${sub}</div>
     ${svg(W,H,"Gewicht "+fmtDM(mon)+" bis "+fmtDM(days[6]),g)}
@@ -4093,7 +4183,8 @@ function orbTabs(){
   orbSet("gp",($("gpState").textContent||"").trim()||gp.w+" Wochen");
   orbSet("pe",GYM_ALL.length+" Einheiten");
   const rtOff=$("rtCard").style.display==="none";const ro=document.querySelector('[data-orb="rt"]');if(ro)ro.hidden=rtOff;
-  document.querySelectorAll(".orbs.o3").forEach(g=>{const n=[...g.querySelectorAll(".orb")].filter(o=>!o.hidden).length;g.classList.toggle("c2",n===2);g.classList.toggle("c1",n===1)});
+  document.querySelectorAll(".orbs.o3").forEach(g=>{const n=[...g.querySelectorAll(".orb")].filter(o=>!o.hidden).length;g.classList.toggle("c2",n===2);g.classList.toggle("c1",n===1);
+    const vis=[...g.querySelectorAll(".orb")].filter(o=>!o.hidden);vis.forEach((o,i)=>o.classList.toggle("wide",vis.length%2===1&&i===vis.length-1))});
 }
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.matches&&d.matches("details.orbcard")&&!d.open)d.open=true},true);
 

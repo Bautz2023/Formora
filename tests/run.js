@@ -50,7 +50,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
   {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page);await tab(page,'dash');
    await page.click('#todayCard [data-pk-type="gym"]');await page.waitForTimeout(400);
    const lbl=await page.$$eval('#todayCard [data-pk-gym]',b=>b.map(x=>x.textContent.trim()));
-   ok(lbl.join(',')==='OK,UK,GK,Push,Pull,Beine','Gym: OK, UK, GK, Push, Pull, Beine wählbar');
+   ok(lbl.join(',')==='Oberkörper,Unterkörper,Ganzkörper,Push,Pull,Beine','Gym: Oberkörper, Unterkörper, Ganzkörper, Push, Pull, Beine wählbar (ausgeschrieben)');
    await page.click('#todayCard [data-pk-gym="push"]');await page.waitForTimeout(400);
    ok((await daily(page,D0)).pick.gym==='push'&&await page.getAttribute('#todayCard [data-pk-gym="push"]','aria-pressed')==='true','Gym Push gewählt und markiert');
    const T=await page.evaluate(d=>targetFor(d),D0);
@@ -179,7 +179,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    const lv=await page.evaluate(()=>['hm','tst','eff','rc','runs','rt'].map(k=>document.getElementById('orbV-'+k).textContent));
    ok(/Aufbau/.test(lv[0])&&lv[1]==='5-km-Test fehlt'&&lv[4]==='6,2 km · 20.11.'&&/heute ca\. \d+ km/.test(lv[5]),'Lauf: Kennzahlen '+lv.join(' | '));
    ok(await page.evaluate(()=>!document.getElementById('orbD-tst').hidden),'Lauf: Punkt bei „5-km-Test fehlt“');
-   ok(await page.evaluate(()=>{const R=[...document.querySelectorAll('#v-run .orbs')].map(g=>[...g.querySelectorAll('.orb')].map(o=>Math.round(o.getBoundingClientRect().width)));return R.length===2&&R.every(r=>r.length===3&&Math.max(...r)-Math.min(...r)<=1)}),'Lauf: zwei Reihen mit je drei gleich großen Kreisen');
+   ok(await page.evaluate(()=>{const R=[...document.querySelectorAll('#v-run .orbs')].map(g=>[...g.querySelectorAll('.orb')].map(o=>Math.round(o.getBoundingClientRect().width)));return R.length===2&&R.every(r=>r.length===3&&Math.abs(r[0]-r[1])<=1&&r[2]>r[0]*1.8)}),'Lauf: zwei Gruppen mit je drei Kacheln (2 + 1 breit)');
    const hLauf=await page.evaluate(()=>document.documentElement.scrollHeight);ok(hLauf<1500,'Lauf-Seite kompakt ('+hLauf+' px statt über 2100)');
    ok(await page.evaluate(()=>document.getElementById('saveRun').getBoundingClientRect().bottom<document.querySelector('#v-run [data-orb]').getBoundingClientRect().top),'Lauf: erst Lauf eintragen, darunter die Kreise');
    for(const [k,txt] of [['hm','Halbmarathon'],['tst','Zonen'],['eff','Schneller bei gleichem Puls'],['rc','Wettkampfrechner'],['runs','Letzte Läufe'],['rt','Strecke planen']]){
@@ -195,7 +195,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    ok(await vis('#v-body [data-orb]')===5,'Gewicht: fünf Kreise');
    const gv=await page.evaluate(()=>['prog','ad','cow','avg','ent'].map(k=>document.getElementById('orbV-'+k).textContent));
    ok(/5 Messungen/.test(gv[0])&&gv[4]==='1 Wiegung'&&/Ø 83,0 kg/.test(gv[3])&&/Woche ab/.test(gv[2]),'Gewicht: Kennzahlen '+gv.join(' | '));
-   ok(await page.evaluate(()=>{const g=[...document.querySelectorAll('#v-body .orbs')];const r=g[1].querySelectorAll('.orb');return g.length===2&&g[1].classList.contains('c2')&&r.length===2&&r[0].getBoundingClientRect().left>40}),'Gewicht: zweite Reihe mit zwei Kreisen mittig');
+   ok(await page.evaluate(()=>{const g=[...document.querySelectorAll('#v-body .orbs')];const r=g[1].querySelectorAll('.orb');return g.length===2&&g[1].classList.contains('c2')&&r.length===2&&r[0].getBoundingClientRect().top===r[1].getBoundingClientRect().top}),'Gewicht: zweite Reihe mit zwei Kacheln nebeneinander');
    for(const [k,txt] of [['prog','Prognose'],['ad','kcal-Ziel'],['cow','Wochenbericht'],['avg','Wochendurchschnitt'],['ent','Einträge']]){
      await page.click(`[data-orb="${k}"]`);await page.waitForTimeout(450);
      ok(await page.evaluate(([k,t])=>{const p=document.getElementById('orbP-'+k);return p.classList.contains('open')&&p.getBoundingClientRect().height>40&&p.innerText.includes(t)},[k,txt]),'Gewicht: Kreis '+k+' klappt auf („'+txt+'“)')}
@@ -221,7 +221,14 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    const T=()=>page.evaluate(d=>{invalidate();const t=targetFor(d);return {k:t.stepK,a:t.stepAssumed,b:t.stepBase,src:t.src,total:t.total}},D0);
    const t0=await T(),exp=Math.round(Math.min(800,(10000-t0.b)*83*0.0005));
    ok(t0.a===true&&t0.k===exp&&exp>0&&/10\.000 Schritte \(angenommen\)/.test(t0.src),'Ohne Eingabe: 10.000 Schritte angenommen (+'+t0.k+' kcal, '+t0.src+')');
-   ok((await page.textContent('#stInfo')).includes('Ohne Eingabe rechnet Formora mit 10.000'),'Schritte-Karte erklärt die Annahme');
+   ok((await page.textContent('#stKcal')).includes('vorab mit 10.000')&&!(await page.textContent('#stInfo')).includes('Ohne Eingabe'),'Schritte-Karte erklärt die Annahme (nur einmal)');
+   {const bx=await page.evaluate(()=>{const r=document.querySelector('#stRing').getBoundingClientRect(),i=document.querySelector('#stIn').getBoundingClientRect();return {ring:r.width,dy:Math.abs((r.top+r.bottom)/2-(i.top+i.bottom)/2)}});ok(bx.ring<=70&&bx.dy<40,'Schritte kompakt: Ring, Zahl und Eingabe in einer Zeile '+JSON.stringify(bx))}
+   // Erholung mit Smileys, klappt zusammen
+   ok((await page.textContent('#recov')).includes('😄')&&!(await page.isVisible('#recovSum')),'Erholung: Smileys statt 1–5, offen solange nicht alles gesetzt');
+   for(const sc of ['sleep:4','energy:3','soreness:1']){await page.click('[data-sc="'+sc+'"]');await page.waitForTimeout(250)}
+   ok(await page.evaluate(d=>{const x=dailyOn(d);return x.sleep===4&&x.energy===3&&x.soreness===1},D0),'Erholung speichert weiter 1–5');
+   ok(await page.isVisible('#recovSum')&&!(await page.isVisible('#dRest'))&&(await page.textContent('#recovSum')).includes('Schlaf gut')&&(await page.textContent('#recovSum')).includes('kein Muskelkater'),'Erholung klappt zur Zusammenfassung zusammen');
+   await page.click('#recovSum');await page.waitForTimeout(150);ok(await page.isVisible('#dRest')&&await page.isVisible('#recov'),'✎ öffnet die Erholung wieder (mit Ruhepuls)');
    ok(await page.evaluate(d=>{invalidate();return targetFor('2026-11-20').stepK>0&&targetFor('2026-11-20').stepAssumed},D0),'Auch Tage ohne Eintrag zählen mit der Annahme');
    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:16000})},D0);await page.waitForTimeout(400);
    const t1=await T();
@@ -404,8 +411,8 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
   {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page,{sched:{gym:[0,2,4],run:[1,6]}});await tab(page,'dash');
    const orbs=await page.$$eval('#v-dash [data-orb]',b=>b.map(x=>x.dataset.orb+':'+Math.round(x.getBoundingClientRect().width)+'x'+Math.round(x.getBoundingClientRect().height)));
    ok(orbs.length===6,'6 Kreise: '+orbs.join(' '));
-   ok(await page.evaluate(()=>{const b=[...document.querySelectorAll('[data-orb]')].map(x=>x.getBoundingClientRect());return b.every(r=>Math.abs(r.width-r.height)<2)&&getComputedStyle(document.querySelector('[data-orb]')).borderRadius==='50%'}),'Kreise sind rund');
-   ok(await page.evaluate(()=>{const R=[...document.querySelectorAll('.orbs')].map(g=>[...g.querySelectorAll('[data-orb]')].map(x=>x.getBoundingClientRect().top)),[A,B]=R;return A.length===3&&B.length===3&&A.every(v=>v===A[0])&&B.every(v=>v===B[0])&&B[0]>A[0]}),'Zwei nebeneinander, darunter drei in einer Reihe');
+   ok(await page.evaluate(()=>{const o=document.querySelector('[data-orb]'),r=o.getBoundingClientRect(),i=o.querySelector('.oi').getBoundingClientRect(),l=o.querySelector('.ol').getBoundingClientRect();return r.width>r.height*1.6&&getComputedStyle(o).borderRadius!=='50%'&&i.right<=l.left}),'Listenkacheln statt Kreise: Icon links, Text rechts');
+   ok(await page.evaluate(()=>{const R=[...document.querySelectorAll('#v-dash .orbs')].map(g=>[...g.querySelectorAll('[data-orb]')].map(x=>x.getBoundingClientRect()));return R.length===2&&R.every(r=>r.length===3&&r[0].top===r[1].top&&r[2].top>r[0].top&&Math.abs(r[2].width-(r[1].right-r[0].left))<2)}),'Je Gruppe zwei Kacheln nebeneinander, die dritte über die volle Breite');
    const v=await page.evaluate(()=>['tr','coach','pa','wp','wk','vol'].map(k=>document.getElementById('orbV-'+k).textContent));
    ok(/Woche: \d+ von \d+ Einheiten/.test(v[0])&&v[1]==='noch nie'&&v[2]==='Plan erstellen'&&/Heute frei: [\d.]+ kcal/.test(v[3])&&v[4]==='3× Gym · 2× Lauf'&&v[5]==='noch keine Einheit','Kennzahlen: '+v.join(' | '));
    ok(await page.evaluate(()=>[...document.querySelectorAll('[data-orb]')].map(x=>x.textContent).join('|')).then(t=>/Training prüfen/.test(t)&&/Coach-Check/.test(t)&&/Trainings.?volumen/.test(t)&&/Plan-Assistent/.test(t)&&/Plan dieser Woche/.test(t)&&/Trainings.?woche/.test(t)),'Label in den Kreisen');
