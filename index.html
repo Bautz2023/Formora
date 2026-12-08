@@ -2387,7 +2387,7 @@ function renderFavs(E,sm,ds){
   setHTML($("favList"),favView.length?favView.map((x,i)=>{const P=favPort(x),its=normItems(x.items),info=[slotOf(x)?mealLbl(slotOf(x)):"",P>1?"Rezept für "+P+" Portionen · pro Portion":its&&its.length>1?its.length+" Zutaten":"",macTxt(N(x.c),N(x.f),N(x.p))].filter(Boolean).join(" · ");
     const lg=favLog&&favLog.id===x.id?favLog:null;
     return h`<div class="mcard" data-fcard="${i}"><b>${x.name}</b><span class="k">${f0(x.kcal)} kcal</span><span class="s">${info}</span>
-      ${db?h`<span class="acts">${lg?"":h`<button class="btn" data-fl="${i}">Eintragen</button>`}<button class="btn ghost" data-fe="${i}">Bearbeiten</button><button class="btn ghost" data-fc="${i}">Kopieren</button></span>`:""}
+      ${db?h`<span class="acts">${lg?"":h`<button class="btn" data-fl="${i}">Eintragen</button><button class="btn ghost" data-fm="${i}" aria-label="Andere Menge eintragen">Menge</button>`}<button class="btn ghost" data-fe="${i}">Bearbeiten</button><button class="btn ghost" data-fc="${i}">Kopieren</button></span>`:""}
       ${lg?favLogHtml(x,i,lg):""}</div>`})
     :h`<span class="ex-last">${q||favSlot?"Keine Mahlzeit gefunden.":"Noch keine Mahlzeiten gespeichert. Tippe auf „+ Neue Mahlzeit erstellen“."}</span>`);
   // Aus heute übernehmen: Einträge dieser Mahlzeit am gewählten Tag
@@ -2420,7 +2420,10 @@ $("favList").addEventListener("change",e=>{if(e.target.id==="flMeal"){meal=e.tar
 $("favList").addEventListener("click",async e=>{
   const at=k=>{const b=e.target.closest("[data-"+k+"]");return b?{b,x:favView[+b.dataset[k]]}:null};
   let r;
-  if(r=at("fl")){if(!r.x)return;favLog={id:r.x.id,mode:"k",k:1,g:Math.round(favGrams(r.x))||100};renderFood();return}
+  // v83: „Eintragen“ trägt direkt 1 Portion in die geöffnete Mahlzeit ein (Rückgängig im Hinweis); „Menge“ öffnet Portionen/Gramm
+  if(r=at("fl")){if(!r.x)return;const x=r.x;favLog={id:x.id,mode:"k",k:1,g:0};const v=favLogVals(x),m=favEntry(x,v);favLog=null;
+    await withBusy(r.b,async()=>{if(await addMeal(m))renderFood()});return}
+  if(r=at("fm")){if(!r.x)return;favLog={id:r.x.id,mode:"k",k:1,g:Math.round(favGrams(r.x))||100};renderFood();return}
   if(r=at("fe")){if(r.x&&r.x.id)openEdit("foods/"+r.x.id);return}
   if(r=at("fc")){if(!r.x||!needDb())return;const o=stripId(r.x);delete o.createdAt;delete o.updatedAt;
     await withBusy(r.b,async()=>{const ref=await db.collection("foods").add(tidy({...o,name:clean(r.x.name+" (Kopie)",80),createdAt:Date.now()}));

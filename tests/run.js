@@ -529,18 +529,23 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    // Eintragen 1½ Portionen
    const i=await page.evaluate(()=>favView.findIndex(x=>x.name==='Porridge groß'));
    ok(i===0,'Passende Mahlzeiten (Frühstück) stehen oben');
-   await page.click(`#favList [data-fl="${i}"]`);await page.waitForTimeout(200);
+   // Direkt eintragen: 1 Portion ins geöffnete Frühstück, ohne Zwischenschritt
+   await page.click(`#favList [data-fl="${i}"]`);await page.waitForTimeout(400);
+   {const d=await page.evaluate(()=>[...window.__store.meals.values()].filter(x=>x.name==='Porridge groß'));
+    ok(d.length===1&&d[0].kcal===fav.kcal&&d[0].meal==='Frühstück'&&!(await page.$('#favList .mlog')),'„Eintragen“ trägt direkt 1 Portion ins Frühstück ein (ohne Portionen-Schritt)');
+    await page.evaluate(async()=>{for(const [k,v] of window.__store.meals)if(v.name==='Porridge groß')await db.doc('meals/'+k).delete()});await page.waitForTimeout(200);}
+   await page.click(`#favList [data-fm="${i}"]`);await page.waitForTimeout(200);
    await page.click('#favList [data-flk="1.5"]');await page.waitForTimeout(150);await page.click('#flGo');await page.waitForTimeout(400);
    let m=await page.evaluate(()=>[...window.__store.meals.values()].find(x=>x.name.startsWith('Porridge groß')));
    ok(m&&m.kcal===Math.round(fav.kcal*1.5)&&m.meal==='Frühstück'&&Math.abs(m.items[0].g-fav.items[0].g*0.75)<0.2,'1½ Portionen eingetragen, Zutaten anteilig ('+(m&&m.kcal)+' kcal)');
    // Gramm
-   await page.click(`#favList [data-fl="${i}"]`);await page.waitForTimeout(200);await page.click('#favList [data-flk="g"]');await page.waitForTimeout(150);
+   await page.click(`#favList [data-fm="${i}"]`);await page.waitForTimeout(200);await page.click('#favList [data-flk="g"]');await page.waitForTimeout(150);
    const pg=await page.evaluate(()=>favGrams(FOODS.find(x=>x.name==='Porridge groß')));
    await page.fill('#flG',String(Math.round(pg)));await page.waitForTimeout(100);await page.click('#flGo');await page.waitForTimeout(400);
    ok(await page.evaluate(k=>[...window.__store.meals.values()].some(x=>/\(\d+ g\)$/.test(x.name)&&Math.abs(x.kcal-k)<=2),fav.kcal),'In Gramm eingetragen (1 Portion ≈ '+Math.round(pg)+' g)');
    // Alte Mahlzeit ohne Portionen
    const j=await page.evaluate(()=>favView.findIndex(x=>x.name==='Alter Shake'));
-   await page.click(`#favList [data-fl="${j}"]`);await page.waitForTimeout(150);await page.click('#flGo');await page.waitForTimeout(400);
+   await page.click(`#favList [data-fl="${j}"]`);await page.waitForTimeout(400);
    ok(await page.evaluate(()=>[...window.__store.meals.values()].some(x=>x.name==='Alter Shake'&&x.kcal===300)),'Alte Mahlzeit ohne Portionen trägt wie bisher ein');
    // Kopieren
    await page.click(`#favList [data-fc="${i}"]`);await page.waitForTimeout(400);
@@ -553,7 +558,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    ok(await page.evaluate(k=>{const x=[...window.__store.foods.values()].find(x=>x.name==='Porridge groß');return x.portions===4&&Math.abs(x.kcal-k/2)<=1},fav.kcal),'Auf 4 Portionen geändert → kcal pro Portion halbiert');
    // Nur heute anpassen
    const i3=await page.evaluate(()=>favView.findIndex(x=>x.name==='Porridge groß'));
-   await page.click(`#favList [data-fl="${i3}"]`);await page.waitForTimeout(150);await page.click('#flAdj');await page.waitForTimeout(250);
+   await page.click(`#favList [data-fm="${i3}"]`);await page.waitForTimeout(150);await page.click('#flAdj');await page.waitForTimeout(250);
    ok(await page.evaluate(()=>!editing&&mix.items.length===2&&mix.name==='Porridge groß'&&$('secMix').open),'„Nur heute anpassen“ lädt die Zutaten in den Baukasten');
    await page.evaluate(()=>{mix.items.splice(1,1);renderMix()});await page.click('#mixGo');await page.waitForTimeout(400);
    ok(await page.evaluate(()=>[...window.__store.foods.values()].find(x=>x.name==='Porridge groß').items.length===2&&[...window.__store.meals.values()].some(x=>x.name==='Porridge groß'&&x.items.length===1)),'Angepasst eingetragen, gespeicherte Mahlzeit unverändert');
