@@ -667,6 +667,21 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    {const o=await overflow(page);ok(o<=0,'Ohne Überlauf ('+o+'px)')}
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
+  console.log('Schritte: Ziel vorab mit 10.000, nach Eintrag angepasst');
+  {const {page,ctx,errs}=await newPage(browser,{time:'2026-11-24T20:00:00+01:00'});await seed(page);
+   await tab(page,'dash');
+   const T0k=await page.evaluate(()=>targetFor(today()).total);
+   let t=await page.textContent('#stKcal');ok(/vorab mit 10\.000 Schritten/.test(t)&&t.includes(f0s0(T0k)),'Ohne Eintrag: Ziel vorab mit 10.000 Schritten ('+t.trim()+')');
+   await page.fill('#stIn','15000');await page.click('#stSave');await page.waitForTimeout(400);
+   const T1k=await page.evaluate(()=>targetFor(today()).total);
+   ok(T1k>T0k,'15.000 Schritte erhöhen das Ziel ('+T0k+' → '+T1k+')');
+   t=await page.textContent('#stKcal');ok(/mit deinen 15\.000 Schritten angepasst/.test(t)&&/\+\d+ kcal gegenüber 10\.000/.test(t),'Anzeige angepasst: '+t.trim());
+   ok(await page.evaluate(()=>[...document.querySelectorAll('.toast')].some(x=>/Kalorienziel .* → .* kcal/.test(x.textContent))),'Hinweis zeigt Ziel vorher → nachher');
+   await page.fill('#stIn','4000');await page.click('#stSave');await page.waitForTimeout(400);
+   ok(await page.evaluate(k=>targetFor(today()).total<k,T0k),'4.000 Schritte senken das Ziel unter den Vorab-Wert');
+   await tab(page,'food');ok(/mit 4\.000 Schritten angepasst/.test(await page.textContent('#fTarget')),'Essen-Seite: „mit 4.000 Schritten angepasst“');
+   ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
+
   console.log('Schmal (320 px)');
   {const {page,ctx,errs}=await newPage(browser,{time:T0,width:320});await seed(page);await tab(page,'dash');
    await page.click('#todayCard [data-pk-type="gym"]');await page.waitForTimeout(300);await page.click('#todayCard [data-pk-type="run"]');await page.waitForTimeout(300);
@@ -677,4 +692,5 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
 
   await browser.close();done();
 })();
+function f0s0(v){return Math.round(v).toLocaleString('de-DE')}
 function f0s(v){return Math.round(v).toLocaleString('de-DE')}
