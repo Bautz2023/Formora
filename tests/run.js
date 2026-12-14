@@ -712,6 +712,22 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    ok(/unter deinem Ziel/.test(await page.textContent('#adCard')),'kcal-Ziel prüfen: Hinweis, wenn deutlich unter dem Ziel gegessen wird');
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
+  console.log('v90 · Muskelkarte, Anleitung, kleine Handys');
+  {const {page,ctx,errs}=await newPage(browser,{time:T0,width:320});await seed(page,{sched:{gym:[0,1,2,3,4,5,6],run:[]}});await tab(page,'gym');
+   ok(await page.evaluate(()=>[...EXI.keys()].every(n=>musclesOf(n).p.length>0)),'Jede Übung hat Hauptmuskeln');
+   ok(await page.evaluate(()=>{const a=musclesOf('Kreuzheben'),b=musclesOf('Beinstrecker'),c=musclesOf('Butterfly');return a.p.includes('lower-back')&&b.p.join()==='quadriceps'&&c.p.join()==='chest'&&c.s.includes('deltoids')}),'Zuordnung: Kreuzheben → unterer Rücken, Beinstrecker → Quadrizeps, Butterfly → Brust (+ Schultern)');
+   await page.click('#exList [data-exinfo="0"]');await page.waitForTimeout(300);
+   const n0=await page.evaluate(()=>draft[0].name);
+   ok(await page.isVisible('#exiSheet')&&(await page.textContent('#exiTitle'))===n0,'Info öffnet sich mit dem Übungsnamen');
+   ok(await page.evaluate(()=>document.querySelectorAll('#exiBody svg.bmap').length===2&&[...document.querySelectorAll('#exiBody svg.bmap path')].some(p=>p.getAttribute('fill')==='var(--accent)')),'Muskelkarte vorne und hinten, Hauptmuskeln markiert');
+   const href=await page.getAttribute('#exiVid','href');ok(href.startsWith('https://www.youtube.com/results?search_query=')&&decodeURIComponent(href).includes(n0)&&(await page.getAttribute('#exiVid','target'))==='_blank','„Anleitung ansehen“ → YouTube-Suche im neuen Fenster');
+   {const o=await overflow(page);ok(o<=0,'Info-Fenster bei 320 px ohne Überlauf ('+o+'px)')}
+   await page.keyboard.press('Escape');await page.waitForTimeout(200);ok(!(await page.isVisible('#exiSheet')),'Esc schließt das Info-Fenster');
+   await page.click('[data-orb="pe"]');await page.waitForTimeout(450);
+   ok(await page.evaluate(()=>[...document.querySelectorAll('#peRows .pb button')].every(b=>{const r=b.getBoundingClientRect();return r.width>=36&&r.height>=36})),'Plan anpassen: ↑ ↓ ✕ mind. 36 px groß');
+   await tab(page,'food');ok(await page.isVisible('.macros .sh')&&!(await page.isVisible('.macros .lg')),'320 px: Kohlenhydrate als „KH“');
+   ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
+
   await browser.close();done();
 })();
 function f0s0(v){return Math.round(v).toLocaleString('de-DE')}
