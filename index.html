@@ -763,6 +763,14 @@ input.dde::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
 .dnc input.dde{width:150px;padding:6px 10px}
 .dnc .dtx{justify-content:center;gap:6px;font-size:13.5px;color:var(--muted);padding:0 6px}
 .dnc .dtx svg{width:15px;height:15px}
+/* v89 Prüfung: schmale Handys (≤ 360 px) und kcal-Ziel-Tabelle */
+.hkprev{grid-template-columns:1fr auto;gap:2px 12px}
+.hkprev dd{text-align:right}
+.hkprev .old{grid-column:1/-1;text-align:left;font-size:12px;margin:-2px 0 8px}
+@media (max-width:360px){
+  .kcaleq{gap:2px}.kcaleq b{font-size:16px}.kcaleq .rem b{font-size:18px}.kcaleq i{font-size:14px}.kcaleq span{font-size:10.5px}
+  .macros span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.macros b{font-size:19px}
+}
 </style>
 
 <div class="wrap">
@@ -1241,7 +1249,7 @@ input.dde::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
       <button class="btn run wide" id="saveRun">Lauf speichern</button>
     </div>
     <div class="tiles">
-      <div class="tile wide"><span class="label">Laufen diese Woche</span><span class="num" id="tKm">0<small>km</small></span><span class="sub" id="tKmSub">Ziel –</span><div class="meter"><i id="tKmBar" style="width:0;background:var(--run)"></i></div></div>
+      <div class="tile"><span class="label">Laufen diese Woche</span><span class="num" id="tKm">0<small>km</small></span><span class="sub" id="tKmSub">Ziel –</span><div class="meter"><i id="tKmBar" style="width:0;background:var(--run)"></i></div></div>
       <div class="tile" hidden style="display:none"><span class="label">Gewicht Ø 7 Tage</span><span class="num" id="tW">–<small>kg</small></span><span class="sub" id="tWSub">Ziel ca. 80 kg</span></div>
       <div class="tile"><span class="label" id="tLeftL">Nächster 5-km-Test</span><span class="num" id="tLeft">–<small>Wo.</small></span><span class="sub" id="tLeftS"></span></div>
     </div>
@@ -1561,7 +1569,7 @@ let FOODS=[], FOODDB=[], CFG={...DEFAULT_CFG}, db=null;
 let day="push", runType="Easy", draft=[], editing=null;
 var gymModeSeen="plan";
 let sheetMeal=null, sheetFocus=null, meal="Frühstück", mealChosen=false, mult=1, favEdit=false, favQuery="", favView=[], favLock=0;
-const todayOpen=new Set();let e1Sel="", hiddenAt=0, dayChosen=false, sessionsSeen=false;
+let e1Sel="", hiddenAt=0, dayChosen=false, sessionsSeen=false;
 const openWeeks=new Set(), touched={}; let touchedDay="";
 
 /* =====================================================================
@@ -2002,7 +2010,8 @@ function adaptCheck(t=today()){
   const next=Math.max(-AD.max,Math.min(AD.max,cur+Math.max(-AD.step,Math.min(AD.step,want-cur))));
   const goalRate=CFG.goal==="cut"?-CFG.deficit*7/AD.kcalKg:CFG.goal==="bulk"?CFG.surplus*7/AD.kcalKg:0;
   const fast=CFG.goal==="cut"&&-rate>kgNow()*.01;
-  return {...base,state:Math.abs(want-cur)<100&&!fast?"ok":"propose",rate,goalRate,eaten,model,real,want,next:fast&&next<=cur?cur+AD.step:next,fast};
+  const tgt=avg(logged.map(ds=>targetFor(ds).total)),under=CFG.goal==="cut"&&rate<goalRate-.1&&eaten<tgt-250?tgt-eaten:0;
+  return {...base,state:Math.abs(want-cur)<100&&!fast?"ok":"propose",rate,goalRate,eaten,model,real,want,next:fast&&next<=cur?cur+AD.step:next,fast,tgt,under};
 }
 function renderAdapt(){
   const a=adaptCheck(),fmtR=v=>(v>0?"+":v<0?"−":"±")+fmtNum(Math.abs(v),2)+" kg/Wo.",sg=v=>(v>0?"+":v<0?"−":"±")+f0(Math.abs(v));
@@ -2018,7 +2027,8 @@ function renderAdapt(){
       :a.state==="ok"?h`<div class="notice">Passt – dein Ziel stimmt mit dem echten Verbrauch überein. Nichts ändern.</div><div class="row"><button class="btn ghost" id="adKeep">Bestätigen</button></div>`
       :h`<div class="notice${a.fast?" warn":""}">${a.fast?"Du nimmst mehr als 1 % pro Woche ab – das kostet Muskeln und Laufleistung. ":""}<b>Vorschlag: Ziel ${sg(a.next-a.cur)} kcal</b> pro Tag${a.next!==a.want&&!a.fast?" (Schritt 1 von "+Math.ceil(Math.abs(a.want-a.cur)/AD.step)+")":""}. Lauf- und Gymtage bleiben höher als Ruhetage.</div>
         <div class="row"><button class="btn" id="adGo" style="flex:1">Übernehmen</button><button class="btn ghost" id="adKeep">So lassen</button></div>`;
-    body=h`${rows}${prop}`}
+    const und=a.under?h`<div class="notice">Du isst im Schnitt <b>${f0(a.under)} kcal unter deinem Ziel</b> – deshalb nimmst du schneller ab als geplant. Iss eher bis zum Ziel, statt weniger.</div>`:"";
+    body=h`${rows}${und}${prop}`}
   const html=h`<div class="row sb"><h2>${ico("trend")}kcal-Ziel prüfen</h2><span class="label">letzte 14 Tage</span></div>${body}${curTxt}
     ${a.cur&&db?h`<button class="btn ghost" id="adReset">Anpassung zurücksetzen</button>`:""}`;
   setHTML($("adCard"),html);
@@ -2265,7 +2275,7 @@ function renderFood(){
   if(sug)setHTML(gh,h`Ø-Gewicht ${fmtNum(kgNow(),1)} kg – Ziel ${fmtKg(CFG.goalKg)} kg erreicht. Auf „Gewicht halten“ umstellen?<div>${db?h`<button class="btn ghost" id="goKeep">Auf „halten“ umstellen</button>`:""}</div>`);
   if(sug&&$("goKeep"))$("goKeep").onclick=()=>saveSettings({goal:"keep"});
   if(document.activeElement!==$("fGoal"))$("fGoal").value=CFG.goal;
-  $("fBasis").textContent="Ziel basiert auf: "+T.src+" · "+fmtNum(T.kg,1)+" kg";
+  $("fBasis").textContent="Ziel basiert auf: "+T.src+" · "+fmtNum(T.kg,1)+" kg"+(cache().bw.length?"":" (angenommen – trag dein Gewicht im Körper-Tab ein)");
   setHTML($("fCalc"),h`<dt>Grundumsatz × ${fmtNum(CFG.activity,CFG.activity%1?1:0)} (Alltag)</dt><dd>${f0(T.alltag)}</dd>${T.gymK?h`<dt>Gym</dt><dd>+${f0(T.gymK)}</dd>`:""}${T.runK?h`<dt>Laufen ${fmtKm(T.km)} km</dt><dd>+${f0(T.runK)}</dd>`:""}${T.otherK?h`<dt>Sonstiger Sport</dt><dd>+${f0(T.otherK)}</dd>`:""}${T.stepK?h`<dt>Schritte über ${f0(T.stepBase)}${T.stepAssumed?" (angenommen: "+f0(STEP_ASSUMED)+")":""}${T.stepRun?" (ohne ca. "+f0(T.stepRun)+" Laufschritte)":""}</dt><dd>+${f0(T.stepK)}</dd>`:""}${T.def?h`<dt>Defizit</dt><dd>−${f0(T.def)}</dd>`:""}${T.sur?h`<dt>Überschuss (Aufbau)</dt><dd>+${f0(T.sur)}</dd>`:""}${T.adj?h`<dt>Anpassung (echter Verbrauch)</dt><dd>${T.adj>0?"+":"−"}${f0(Math.abs(T.adj))}</dd>`:""}<dt class="sum">Ziel (gerundet)</dt><dd class="sum">${f0(T.total)} kcal</dd>`);
   $("fCalcTxt").textContent="Grundumsatz (Mifflin, "+CFG.height+" cm, "+CFG.age+" J.) × "+fmtNum(CFG.activity,1)+" für Job und Alltag. Gym ca. "+GYM_KCAL+" kcal. Laufen: deine Garmin-Kalorien abzüglich dessen, was die Stunde im Alltag ohnehin verbraucht, sonst ca. 0,85 kcal pro kg und km netto. Eingetragene Einheiten zählen, sonst der Plan (nur heute und künftig). Entscheidend bleibt der Wochentrend auf der Waage.";
   // Wochenleiste (Tag wählen) und Tagebuch
@@ -3495,7 +3505,7 @@ function renderEx(){
     return h`<div class="ex"><div class="ex-head"><span class="ex-name">${e.name}</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="swb" data-swap="${i}" aria-label="${e.name} tauschen">Tauschen</button><button class="swb xb" data-exdel="${i}" aria-label="${e.name} aus der Einheit entfernen" title="Entfernen">✕</button><span class="ex-target">${e.target?e.n+" × "+e.target+(H?" s":""):""}</span></span></div>
       <button class="exnote${en?"":" empty"}" data-note="${i}" aria-label="Notiz und Foto zu ${e.name}">${en&&en.photo?h`<img src="${blobSrc(en.photo)}" alt="" data-asset="1">`:""}<span>${en&&en.note?en.note:en&&en.photo?"Foto gespeichert":"+ Notiz / Foto"}</span></button>
       ${last?h`<div class="row sb" style="gap:6px"><span class="cmplegend"><span>Vergleich zum letzten Mal:</span><b class="up">▲ besser</b><b class="down">▼ schlechter</b></span><span class="cmpb" id="cmpb-${i}" hidden></span></div>`:""}
-      ${draft.length>1&&!H?h`<div class="fatb lv${FAT_LV(PH.pre)}">${PH.pre<3?"Frisch":FAT_LBL[FAT_LV(PH.pre)].replace(/^./,c=>c.toUpperCase())+": "+fmtNum(PH.pre,PH.pre%1?1:0)+" Sätze vorher für diese Muskeln"}</div>`:""}
+      ${draft.length>1&&!H?h`<div class="fatb lv${FAT_LV(PH.pre)}">${PH.pre<3?"Frisch":FAT_LBL[FAT_LV(PH.pre)].replace(/^./,c=>c.toUpperCase())+": "+(PH.pre%1?"ca. ":"")+Math.round(PH.pre)+" Sätze vorher für diese Muskeln"}</div>`:""}
       <div class="ex-last">${last?"Letztes Mal"+(PH.lastPre!=null&&draft.length>1&&!H?" ("+(PH.lastPre<3?"frisch":"vorermüdet")+", "+fmtDM(PH.lastDate)+")":"")+": "+last.map(s=>setTxt(e.name,s)+rirTxt(s)).join(" · ")+(PH.same||H?"":" – unter anderen Bedingungen, heute "+(PH.pre<3?"eher mehr möglich":"eher etwas weniger einplanen")):e.vals.some(v=>v.pre)?"Startgewicht aus deinem Plan – Wdh. trägst du selbst ein.":"Noch keine Werte. Grau vorausgefüllt wird immer dein letztes Training."}</div>
       ${prog?h`<div class="ex-prog${prog.up?" up":""}">Vorschlag: ${prog.text}</div>`:""}
       <div class="sets rir">${rows}</div>

@@ -460,8 +460,8 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    await page.evaluate(()=>{$('qkBox').open=true});await page.fill('#qkName','Pasta Bolognese');await page.fill('#qkK','800');await page.fill('#qkP','40');await page.$eval('#qkGo',b=>b.click());await page.waitForTimeout(400);
    // Mahlzeit aus gespeicherten Lebensmitteln (Suche)
    await page.fill('#fdQ','Skyr');await page.waitForTimeout(300);
-   const hit=await page.$('#mealSheet [data-fq]')||await page.$('#mealSheet .fdres button');
-   let fromDb=false;if(hit){await hit.click();await page.waitForTimeout(400);fromDb=true}
+   await page.waitForTimeout(300);const sel=(await page.$('#mealSheet [data-fq]'))?'#mealSheet [data-fq]':(await page.$('#mealSheet .fdres button'))?'#mealSheet .fdres button':null;
+   let fromDb=false;if(sel){await page.$eval(sel,b=>b.click());await page.waitForTimeout(400);fromDb=true}
    await page.click('#mealSheet .sheet-x');await page.waitForTimeout(300);
    const pm=(await daily(page,F)).planMeals||[];
    ok(pm.length>=1&&pm[0].name==='Pasta Bolognese'&&pm[0].kcal===800&&pm[0].p===40,'Mahlzeit frei geplant (Pasta 800 kcal)');
@@ -698,6 +698,18 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    {const o=await overflow(page);ok(o<=0,'Startseite bei 320 px ohne Überlauf ('+o+'px)')}
    await pickOpen(page);await page.click('#wpEd [data-pk-type="gym"]');await page.waitForTimeout(300);await page.click('#wpEd [data-pk-type="run"]');await page.waitForTimeout(300);
    {const o=await overflow(page);ok(o<=0,'Wochenplanung bei 320 px ohne Überlauf ('+o+'px)')}
+   ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
+
+  console.log('v89 · Prüfung');
+  {const {page,ctx,errs}=await newPage(browser,{time:T0,width:320});
+   await page.evaluate(async()=>{await db.doc('settings/main').set({start:'2026-11-03',height:184,age:31,sched:{gym:[],run:[]}})});await page.waitForTimeout(400);
+   await tab(page,'food');ok((await page.textContent('#fBasis')).includes('angenommen – trag dein Gewicht'),'Ohne Gewicht: Hinweis „angenommen“');
+   ok(await page.evaluate(()=>{const e=document.querySelector('.kcaleq'),c=e.closest('.kcalbox').getBoundingClientRect();return [...e.children].every(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.right<=c.right+0.5})}),'320 px: kcal-Rechnung inkl. Minus passt in die Box');
+   await tab(page,'run');ok(await page.evaluate(()=>{const t=[...document.querySelectorAll('#v-run .tiles>.tile')].filter(x=>x.offsetParent);return t.length===2&&Math.abs(t[0].getBoundingClientRect().top-t[1].getBoundingClientRect().top)<1}),'Lauf: Wochen-km und 5-km-Test nebeneinander');
+   await page.evaluate(async()=>{await db.doc('settings/main').set({start:'2026-10-01',height:184,age:31,goal:'cut',deficit:400,sched:{gym:[],run:[]}});
+     for(let i=1;i<=14;i++){const d=new Date('2026-11-24T12:00:00');d.setDate(d.getDate()-i);const ds=d.toISOString().slice(0,10);await db.collection('body').doc(ds).set({date:ds,kg:84-(14-i)*0.1});await db.collection('meals').add({date:ds,meal:'Mittagessen',name:'X',kcal:1800,p:120,c:200,f:60})}});
+   await page.waitForTimeout(500);await tab(page,'body');
+   ok(/unter deinem Ziel/.test(await page.textContent('#adCard')),'kcal-Ziel prüfen: Hinweis, wenn deutlich unter dem Ziel gegessen wird');
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
   await browser.close();done();
