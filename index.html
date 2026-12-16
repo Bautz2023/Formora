@@ -790,6 +790,21 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .perow .pb button{min-width:36px;min-height:36px;padding:0;font-size:18px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface)}
 .perow .pb button[data-del]{background:none}
 @media (max-width:400px){.perow .pq{flex-direction:column;align-items:stretch;gap:2px}.perow .pq span{text-align:center;font-size:11.5px}.perow .pq input{text-align:center}}
+/* v91 Essen per Sprache */
+.vcopen{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 6px}
+.vcrec{display:flex;align-items:center;gap:14px}
+.vcmic{width:64px;height:64px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;transition:transform .12s}
+.vcmic.on{background:var(--warn,#d9534f);animation:vcpulse 1.2s ease-in-out infinite}
+.vcmic:active{transform:scale(.95)}
+@keyframes vcpulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--warn,#d9534f) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.vcmic.on{animation:none}}
+#vcState{font-size:13.5px;color:var(--muted)}
+.vclist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.vclist li{display:flex;gap:10px;align-items:flex-start;background:var(--sunk);border-radius:var(--r-sm);padding:10px}
+.vclist li.off{opacity:.5}
+.vcck{padding:4px}.vcck input{width:22px;height:22px}
+.vcm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.vcm b{font:600 14.5px var(--display)}.vcm span{font-size:12.5px;color:var(--muted)}
+.vcopt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.vcopt select{min-height:36px;padding:4px 8px;max-width:60%}
 </style>
 
 <div class="wrap">
@@ -804,6 +819,20 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
     <div><button class="btn ghost" id="retryLoad">Erneut versuchen</button></div>
   </div>
 
+    <!-- v91 Essen per Sprache -->
+    <div class="sheet" id="vcSheet" hidden>
+      <div class="sheet-bg" data-vcclose="1"></div>
+      <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="vcTitle">
+        <div class="sheet-head"><div><h2 id="vcTitle">Per Sprache eintragen</h2><span class="label">Was du gegessen hast oder essen wirst</span></div><button class="sheet-x" data-vcclose="1" aria-label="Schließen">✕</button></div>
+        <div class="sheet-body" style="display:flex;flex-direction:column;gap:12px">
+          <div class="vcrec"><button class="vcmic" id="vcMic" aria-pressed="false" aria-label="Aufnahme starten"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><span id="vcState" aria-live="polite">Tippe aufs Mikrofon und sprich</span></div>
+          <label class="f">Deine Notiz<textarea id="vcText" rows="4" maxlength="1500" placeholder="z. B. Das gleiche Frühstück wie gestern. Mittags Döner, ca. 700 kcal. Heute Abend plane ich Lachs mit Reis."></textarea></label>
+          <div class="ex-last" id="vcHint"></div>
+          <button class="btn wide" id="vcGo">Auswerten</button>
+          <div id="vcRes" style="display:flex;flex-direction:column;gap:10px" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
     <!-- v90 Übungs-Info: Muskelkarte + Anleitung -->
     <div class="sheet" id="exiSheet" hidden>
       <div class="sheet-bg" data-exiclose="1"></div>
@@ -982,6 +1011,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 
     <div class="card" id="diaryCard">
       <div class="row sb"><h2 data-ico="list">Tagebuch</h2><span class="label" id="diaryDay"></span></div>
+      <button class="btn ghost wide vcopen" id="vcOpen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Per Sprache eintragen</button>
       <div class="diary" id="diary"></div>
     </div>
     <div class="card" id="eatPlan">
@@ -5397,6 +5427,132 @@ function exiClose(){if($("exiSheet").hidden)return;$("exiSheet").hidden=true;doc
 document.addEventListener("click",e=>{const b=e.target.closest("[data-exinfo]");if(b){const d=draft[+b.dataset.exinfo];if(d)exiOpen(d.name)}
   if(e.target.closest("[data-exiclose]"))exiClose()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("exiSheet").hidden)exiClose()});
+/* =====================================================================
+   v91 Essen per Sprache: sprechen oder tippen → Vorschau → eintragen
+   Erkennung: Web Speech (wo verfügbar), sonst Tastatur-Diktat. Auswertung: Claude (sample), sonst einfache Regeln.
+   Schreibt nur bestehende Felder: meals {date,meal,name,kcal,p,c,f,items?,food?,est?,createdAt}, daily.planMeals
+   ===================================================================== */
+let VC_S=null,vcRec=null,vcRows=[],vcDate=null,vcFocus=null,vcBusy=false;
+const VC_SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+async function initVoice(){try{if(window.claude&&window.claude.use){VC_S=await window.claude.use("sample")}}catch(e){VC_S=null}}
+const VC_MEAL_RX=[[/snack (zum |am )?abend|abend ?snack|sp(ä|ae)t ?snack|snack abends|nach dem abendessen/,"Snack 2"],[/fr(ü|ue)hst(ü|ue)ck|morgens|zum kaffee am morgen/,"Frühstück"],
+  [/mittag/,"Mittag"],[/abendessen|abendbrot|zum abend|heute abend|abends|\babend\b/,"Abend"],[/snack|zwischendurch|nachmittags/,"Snack"]];
+const vcMealOf=t=>{for(const [re,m] of VC_MEAL_RX)if(re.test(t))return m;return null};
+const VC_WD=["sonntag","montag","dienstag","mittwoch","donnerstag","freitag","samstag"];
+/** Quelltag für „wie gestern / vorgestern / am Montag“ */
+function vcSrcDay(t,ds){if(/vorgestern/.test(t))return addDays(ds,-2);if(/gestern/.test(t))return addDays(ds,-1);
+  for(let i=0;i<7;i++)if(new RegExp("(wie|vom|von) (am |letzten )?"+VC_WD[i]).test(t)){let d=addDays(ds,-1);for(let k=0;k<7;k++){if(parseD(d).getDay()===i)return d;d=addDays(d,-1)}}return null}
+const vcPlanned=t=>/werde|will |plane|geplant|vorhab|vor zu essen|später|gibt es|gibt's|morgen/.test(t);
+/** Einfache Auswertung ohne Claude: „gleiche(s) … wie gestern“ und „… 600 kcal“ */
+function vcLocal(text,ds){
+  const out=[],segs=String(text).toLowerCase().replace(/\b(ca|zb|z\. ?b|bzw|evtl|etwa)\./g,"$1").replace(/(\d)\.(\d{3})(?!\d)/g,"$1$2").replace(/(\d)\.(\d)/g,"$1,$2").replace(/[!?]/g,".").split(/[.;\n]+|,? und dann |,? danach /).map(s=>s.trim()).filter(Boolean);
+  for(const s of segs){const meal=vcMealOf(s),src=vcSrcDay(s,ds),plan=vcPlanned(s);
+    if(src&&/gleich|selbe|dasselbe|genauso|wie (gestern|vorgestern|am)|von (gestern|vorgestern)/.test(s)){
+      const ms=meal?[meal]:/alles|ganzen tag|komplett/.test(s)?MEALS.slice():[];ms.forEach(m=>out.push({type:"copy",fromDate:src,fromMeal:m,meal:m,plan}));continue}
+    const km=s.match(/(\d+(?:[.,]\d+)?)\s*(kcal|kalorien|kilokalorien)/);
+    if(km){const name=s.replace(km[0],"").replace(/\b(ca|circa|etwa|ungefähr|ungefaehr|so|hatte|habe|hab|ich|zum|zu|als|gegessen|essen|esse|werde|plane|heute|morgen|gibt|es|ein|eine|einen|frühstück|mittag(essen)?|abend(essen)?|snack|abends|mittags|morgens|noch|dann|jetzt|gerade)\b/g," ").replace(/[,:;]+/g," ").replace(/\s+/g," ").replace(/^(mit|und) | (mit|und)$/g,"").trim();
+      out.push({type:"food",meal:meal||"Snack",name:name?name.charAt(0).toUpperCase()+name.slice(1):"Mahlzeit",kcal:num(km[1]),p:0,c:0,f:0,plan,est:true})}}
+  const date=/\bmorgen\b/.test(String(text).toLowerCase())?addDays(ds,1):ds;
+  return {date,items:out};
+}
+/** Kontext für Claude: letzte 7 Tage (je Mahlzeit) und gespeicherte Mahlzeiten */
+function vcContext(ds){
+  const days=[];for(let i=0;i<=7;i++){const d=addDays(ds,-i),L=S.meals.filter(x=>x.date===d);if(!L.length)continue;
+    days.push(d+" ("+WD[(parseD(d).getDay()+6)%7]+"): "+MEALS.map(m=>{const X=L.filter(x=>x.meal===m);return X.length?m+" = "+X.map(x=>clean(x.name,60)+" "+f0(x.kcal)+" kcal").join(" + "):""}).filter(Boolean).join(" | "))}
+  const fav=FOODS.slice(0,40).map(x=>"„"+clean(x.name,60)+"“ "+f0(x.kcal)+" kcal, E "+f0(x.p)+" g, KH "+f0(x.c)+" g, F "+f0(x.f)+" g").join("\n");
+  return {days:days.join("\n")||"keine Einträge",fav:fav||"keine"};
+}
+async function vcClaude(text,ds){
+  const C=vcContext(ds),now=new Date(),hh=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const p="Du wertest eine gesprochene Notiz zum Essen für eine Ernährungs-App aus (Deutsch, Spracherkennung kann Fehler enthalten).\n"
+   +"Heute ist "+ds+" ("+WD[(parseD(ds).getDay()+6)%7]+"), "+hh+" Uhr. Mahlzeiten-Schlüssel: \"Frühstück\", \"Mittag\", \"Snack\" (zwischendurch), \"Abend\" (Abendessen), \"Snack 2\" (Snack am Abend nach dem Abendessen).\n"
+   +"Bisherige Einträge (Datum: Mahlzeit = Einträge):\n"+C.days+"\nGespeicherte Mahlzeiten des Nutzers:\n"+C.fav+"\n\n"
+   +"Notiz: \""+String(text).replace(/"/g,"'").slice(0,1500)+"\"\n\n"
+   +"Regeln: \"das gleiche/selbe X wie gestern\" → type \"copy\" mit fromDate und fromMeal (die Werte übernimmt die App). Nennt der Nutzer eine gespeicherte Mahlzeit, nutze ihren Namen und ihre Werte genau. "
+   +"Sonst type \"food\": realistische Werte für eine übliche Portion in Deutschland schätzen; sagt der Nutzer kcal, diese übernehmen und Makros passend schätzen. "
+   +"plan=true, wenn er es erst essen wird/vorhat, plan=false, wenn schon gegessen. date = Tag, für den eingetragen wird (meist heute, \"morgen\" = nächster Tag). Ohne genannte Mahlzeit die passende nach Uhrzeit/Inhalt wählen.\n"
+   +'Antworte NUR mit JSON: {"date":"YYYY-MM-DD","items":[{"type":"copy","fromDate":"YYYY-MM-DD","fromMeal":"Frühstück","meal":"Frühstück","plan":false},{"type":"food","meal":"Mittag","name":"Döner","kcal":700,"p":35,"c":70,"f":30,"plan":false}],"note":"kurzer Hinweis, falls etwas unklar war, sonst leer"}';
+  const j=await VC_S.json(p);if(!j||typeof j!=="object"||!Array.isArray(j.items))throw {code:"invalid_json"};return j;
+}
+/** Ergebnis prüfen und in Vorschau-Zeilen umwandeln (Kopien aus den echten Einträgen) */
+function vcRowsOf(res,ds){
+  const lo=addDays(ds,-1),hi=addDays(ds,7),date=isDate(res.date)&&res.date>=lo&&res.date<=hi?res.date:ds,rows=[],miss=[];
+  for(const it of (res.items||[]).slice(0,20)){if(!it||typeof it!=="object")continue;
+    const meal=MEALS.includes(it.meal)?it.meal:MEALS.includes(it.fromMeal)?it.fromMeal:"Snack",plan=!!it.plan||date>today();
+    if(it.type==="copy"){const fd=isDate(it.fromDate)&&it.fromDate<date&&it.fromDate>=addDays(date,-14)?it.fromDate:null,fm=MEALS.includes(it.fromMeal)?it.fromMeal:meal;
+      const src=fd?S.meals.filter(x=>x.date===fd&&x.meal===fm):[];
+      if(!src.length){miss.push(mealLbl(fm)+(fd?" vom "+fmtD(fd):""));continue}
+      src.forEach(x=>rows.push({on:true,plan,meal,name:clean(x.name,TXT.name)||"Mahlzeit",kcal:Math.round(N(x.kcal)),p:Math.round(N(x.p)),c:Math.round(N(x.c)),f:Math.round(N(x.f)),src:x,from:"wie "+(fd===addDays(date,-1)?"gestern":fmtD(fd))}));continue}
+    const k=Math.round(N(it.kcal));if(!(k>=LIMITS.kcal[0]&&k<=LIMITS.kcal[1]))continue;
+    const mc=v=>Math.max(0,Math.min(LIMITS.macro[1],Math.round(N(v))));
+    rows.push({on:true,plan,meal,name:clean(it.name,TXT.name)||"Mahlzeit",kcal:k,p:mc(it.p),c:mc(it.c),f:mc(it.f),est:true})}
+  return {date,rows,miss};
+}
+function vcRender(note){
+  const R=$("vcRes");if(!vcRows.length&&!note){setHTML(R,"");return}
+  const sum=vcRows.filter(r=>r.on).reduce((a,r)=>a+r.kcal,0),dl=vcDate===today()?"heute":vcDate===addDays(today(),1)?"morgen":fmtD(vcDate);
+  setHTML(R,h`${note?h`<div class="notice">${note}</div>`:""}
+    ${vcRows.length?h`<div class="row sb"><b>Vorschau für ${dl}</b><span class="label">${f0(sum)} kcal</span></div>
+    <ul class="vclist">${vcRows.map((r,i)=>h`<li class="${r.on?"":"off"}"><label class="vcck"><input type="checkbox" data-vcon="${i}"${raw(r.on?" checked":"")} aria-label="${r.name} übernehmen"></label>
+      <div class="vcm"><b>${r.name}</b><span>${f0(r.kcal)} kcal · E ${f0(r.p)} g · KH ${f0(r.c)} g · F ${f0(r.f)} g${r.from?" · "+r.from:r.est?" · geschätzt":""}</span>
+      <div class="vcopt"><select data-vcmeal="${i}" aria-label="Mahlzeit für ${r.name}">${MEALS.map(m=>h`<option value="${m}"${raw(m===r.meal?" selected":"")}>${m==="Snack 2"?"Snack abends":mealLbl(m)}</option>`)}</select>
+      <button class="chip sm" data-vcplan="${i}" aria-pressed="${r.plan}"${raw(vcDate>today()?" disabled":"")}>${r.plan?"geplant":"gegessen"}</button></div></div></li>`)}</ul>
+    <button class="btn wide" id="vcSave">${vcRows.filter(r=>r.on).length} ${vcRows.filter(r=>r.on).length===1?"Eintrag":"Einträge"} übernehmen</button>`:""}`);
+}
+async function vcGo(){
+  const t=$("vcText").value.trim();if(!t){toast("Erst etwas sagen oder schreiben");$("vcText").focus();return}if(vcBusy)return;
+  vcStop();const ds=today();let res=null,note="";vcBusy=true;$("vcGo").disabled=true;$("vcGo").textContent=VC_S?"Claude wertet aus …":"Wird ausgewertet …";
+  try{if(VC_S){try{res=await vcClaude(t,ds);if(res.note)note=clean(res.note,200)}catch(e){const c=e&&e.code;if(PH_FATAL.has(c))VC_S=null;note=(PH_ERR[c]||"Claude nicht erreichbar")+" – einfache Auswertung genutzt.";res=null}}
+    if(!res)res=vcLocal(t,ds);
+    const R=vcRowsOf(res,ds);vcRows=R.rows;vcDate=R.date;
+    if(R.miss.length)note=(note?note+" ":"")+"Nicht gefunden: "+R.miss.join(", ")+".";
+    if(!vcRows.length&&!note)note=VC_S?"Nichts erkannt – sag z. B. „Mittags Nudeln mit Hähnchen“.":"Ohne Claude erkenne ich nur „das gleiche Frühstück wie gestern“ oder Einträge mit kcal, z. B. „Mittags Döner 700 kcal“.";
+    vcRender(note);
+  }finally{vcBusy=false;$("vcGo").disabled=false;$("vcGo").textContent="Auswerten"}
+}
+async function vcSave(btn){
+  if(!needDb())return;const L=vcRows.filter(r=>r.on);if(!L.length){toast("Nichts ausgewählt");return}
+  const ds=vcDate,eat=L.filter(r=>!r.plan),pl=L.filter(r=>r.plan);
+  if(eat.length){const de=checkDate(ds,1);if(de){toast(de);return}}
+  await withBusy(btn,async()=>{const refs=[];let prevPM;
+    try{for(const r of eat){const x=r.src||{};refs.push(await db.collection("meals").add(tidy({date:ds,meal:r.meal,name:r.name,kcal:r.kcal,p:r.p,c:r.c,f:r.f,
+        ...(r.src&&normItems(x.items)?{items:normItems(x.items)}:{}),...(r.src&&x.food&&x.food.n?{food:x.food}:{}),...(r.src&&x.est?{est:x.est}:{}),createdAt:Date.now()})))}
+      if(pl.length){const cur=dailyOn(ds)||{},PM=planMealsOf(ds);prevPM=cur.planMeals;const add=pl.map(r=>cleanPM(r)).slice(0,Math.max(0,PLAN_MAX-PM.length));
+        if(add.length)await saveDaily({planMeals:PM.concat(add)},ds)}
+    }catch(e){toast(errMsg(e));return}
+    invalidate();scheduleRender();vcClose();
+    const n=eat.length+pl.length,txt=(eat.length?eat.length+" eingetragen":"")+(eat.length&&pl.length?", ":"")+(pl.length?pl.length+" geplant":"");
+    toast(txt+(ds===today()?"":" ("+fmtD(ds)+")"),async()=>{await Promise.all(refs.map(r=>r.delete()));if(pl.length)await saveDaily({planMeals:prevPM},ds)},6000);
+    if(n)$("vcText").value=""});
+}
+/* Mikrofon (Web Speech) – fällt still auf das Tastatur-Diktat zurück */
+function vcMicUI(on,msg){const b=$("vcMic");if(!b)return;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",on?"Aufnahme beenden":"Aufnahme starten");
+  $("vcState").textContent=msg||(on?"Ich höre zu … tippe zum Beenden":"Tippe aufs Mikrofon und sprich")}
+function vcStop(){if(vcRec){try{vcRec.stop()}catch(e){}}}
+function vcStart(){
+  if(!VC_SR){$("vcText").focus();return}
+  if(vcRec){vcStop();return}
+  const r=new VC_SR(),base=$("vcText").value.trim();r.lang="de-DE";r.interimResults=true;r.continuous=true;let fin="";
+  r.onresult=e=>{let tmp="";for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+" ";else tmp+=x[0].transcript}
+    $("vcText").value=((base?base+" ":"")+fin+tmp).trim()};
+  r.onerror=e=>{const blocked=e&&(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture");
+    vcRec=null;vcMicUI(false,blocked?"Mikrofon ist hier nicht freigegeben – nutze das Mikrofon auf deiner Tastatur.":e&&e.error==="no-speech"?"Nichts gehört – nochmal versuchen.":"Aufnahme abgebrochen.");
+    if(blocked){$("vcMic").hidden=true;$("vcText").focus()}};
+  r.onend=()=>{if(vcRec===r){vcRec=null;vcMicUI(false,$("vcText").value.trim()?"Fertig – prüfen und auf „Auswerten“ tippen.":"")}};
+  try{r.start();vcRec=r;vcMicUI(true)}catch(e){vcRec=null;vcMicUI(false,"Aufnahme nicht möglich – nutze das Mikrofon auf deiner Tastatur.");$("vcMic").hidden=true}
+}
+function vcOpen(){if(!needDb())return;vcFocus=document.activeElement;vcRows=[];vcDate=today();vcRender("");$("vcMic").hidden=!VC_SR;vcMicUI(false);
+  $("vcHint").textContent=(VC_SR?"Oder tippe ins Feld und nutze das Mikrofon auf deiner Tastatur.":"Tippe ins Feld und nutze das Mikrofon auf deiner Tastatur zum Diktieren.")+(VC_S?" Claude schätzt die Werte.":" Ohne Claude: „wie gestern“ und Einträge mit kcal.");
+  $("vcSheet").hidden=false;document.body.classList.add("sheet-open");if(!VC_SR)setTimeout(()=>$("vcText").focus(),80)}
+function vcClose(){if($("vcSheet").hidden)return;vcStop();$("vcSheet").hidden=true;document.body.classList.remove("sheet-open");if(vcFocus&&vcFocus.isConnected)vcFocus.focus({preventScroll:true})}
+$("vcOpen").onclick=vcOpen;$("vcMic").onclick=vcStart;$("vcGo").onclick=vcGo;
+$("vcSheet").addEventListener("click",e=>{if(e.target.closest("[data-vcclose]")){vcClose();return}
+  const p=e.target.closest("[data-vcplan]");if(p&&!p.disabled){const r=vcRows[+p.dataset.vcplan];r.plan=!r.plan;vcRender();return}
+  if(e.target.closest("#vcSave"))vcSave(e.target.closest("#vcSave"))});
+$("vcSheet").addEventListener("change",e=>{const c=e.target.closest("[data-vcon]");if(c){vcRows[+c.dataset.vcon].on=c.checked;vcRender();return}
+  const m=e.target.closest("[data-vcmeal]");if(m&&MEALS.includes(m.value))vcRows[+m.dataset.vcmeal].meal=m.value});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("vcSheet").hidden)vcClose()});
+initVoice();
 /* =====================================================================
    Plan-Assistent (v58): Fragebogen → Trainingsplan (3 Einheiten), Woche, Laufumfang, kcal und Eiweiß
    Schreibt settings: goal, sex, age, height, activity, goalKg, protein, sched, gymPlan, gymEquip, runScale, start

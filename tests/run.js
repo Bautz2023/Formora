@@ -728,6 +728,35 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    await tab(page,'food');ok(await page.isVisible('.macros .sh')&&!(await page.isVisible('.macros .lg')),'320 px: Kohlenhydrate als „KH“');
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
+  console.log('v91 · Essen per Sprache');
+  {const {page,ctx,errs}=await newPage(browser,{time:'2026-11-24T19:00:00+01:00',width:320});await seed(page);
+   await page.evaluate(async()=>{await db.collection('meals').add({date:'2026-11-23',meal:'Frühstück',name:'Skyr-Bowl',kcal:420,p:35,c:45,f:8,items:[{n:'Skyr',g:250,k:150,p:27,c:10,f:1}]});
+     await db.collection('meals').add({date:'2026-11-23',meal:'Frühstück',name:'Kaffee',kcal:30,p:2,c:3,f:1});await db.collection('meals').add({date:'2026-11-23',meal:'Snack 2',name:'Quark',kcal:180,p:25,c:8,f:4})});
+   await page.waitForTimeout(300);await tab(page,'food');
+   ok(await page.isVisible('#vcOpen'),'Tagebuch: Knopf „Per Sprache eintragen“');
+   await page.click('#vcOpen');await page.waitForTimeout(200);ok(await page.isVisible('#vcSheet'),'Sprach-Fenster öffnet sich');
+   await page.fill('#vcText','Das gleiche Frühstück wie gestern. Mittags Döner ca. 700 kcal');await page.click('#vcGo');await page.waitForTimeout(300);
+   let n=await page.$$eval('#vcRes .vclist li',x=>x.length);ok(n===3,'Ohne Claude: Frühstück von gestern (2 Einträge) + Döner erkannt ('+n+')');
+   ok(/1\.150 kcal/.test(await page.textContent('#vcRes')),'Vorschau-Summe 1.150 kcal');
+   {const o=await overflow(page);ok(o<=0,'Sprach-Fenster bei 320 px ohne Überlauf ('+o+'px)')}
+   await page.click('#vcSave');await page.waitForTimeout(400);
+   const M=await page.evaluate(()=>[...window.__store.meals.values()].filter(m=>m.date==='2026-11-24'));
+   ok(M.length===3&&M.filter(m=>m.meal==='Frühstück').length===2&&M.some(m=>m.meal==='Mittag'&&m.kcal===700)&&M.some(m=>m.name==='Skyr-Bowl'&&Array.isArray(m.items)),'Gespeichert: 2× Frühstück (mit Zutaten) + Döner 700 kcal mittags');
+   ok(!(await page.isVisible('#vcSheet'))&&/3 eingetragen/.test(await page.textContent('#toastT')),'Fenster zu, Meldung „3 eingetragen“');
+   await page.click('#toastUndo');await page.waitForTimeout(400);
+   ok(await page.evaluate(()=>[...window.__store.meals.values()].filter(m=>m.date==='2026-11-24').length===0),'Rückgängig entfernt alle 3');
+   // mit Claude (simuliert)
+   await page.evaluate(()=>{window.__vcP=null;VC_S={json:async p=>{window.__vcP=p;return {date:'2026-11-24',items:[{type:'copy',fromDate:'2026-11-23',fromMeal:'Snack 2',meal:'Snack 2',plan:true},{type:'food',meal:'Abend',name:'Lachs mit Reis',kcal:650,p:40,c:60,f:25,plan:true},{type:'food',meal:'Abend',name:'Unsinn',kcal:99999,plan:false}],note:''}}}});
+   await page.click('#vcOpen');await page.waitForTimeout(200);await page.fill('#vcText','Heute Abend plane ich Lachs mit Reis und danach den gleichen Snack wie gestern');await page.click('#vcGo');await page.waitForTimeout(300);
+   ok(await page.evaluate(()=>/Skyr-Bowl/.test(window.__vcP)&&/Lachs mit Reis/.test(window.__vcP)&&/2026-11-24/.test(window.__vcP)),'Claude bekommt Notiz, Datum und letzte Einträge');
+   n=await page.$$eval('#vcRes .vclist li',x=>x.length);ok(n===2,'Unplausible Werte (99.999 kcal) werden verworfen ('+n+' Zeilen)');
+   ok(await page.getAttribute('#vcRes [data-vcplan="1"]','aria-pressed')==='true','„Werde essen“ → als geplant markiert');
+   await page.selectOption('#vcRes [data-vcmeal="1"]','Mittag');await page.click('#vcSave');await page.waitForTimeout(400);
+   const pm=await page.evaluate(()=>planMealsOf('2026-11-24'));
+   ok(pm.length===2&&pm.some(x=>x.name==='Quark'&&x.meal==='Snack 2')&&pm.some(x=>x.name==='Lachs mit Reis'&&x.meal==='Mittag'&&x.kcal===650),'Geplant (planMeals): Quark + Lachs, Mahlzeit änderbar');
+   ok(await page.evaluate(()=>[...window.__store.meals.values()].filter(m=>m.date==='2026-11-24').length===0),'Geplantes landet nicht im Tagebuch');
+   ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
+
   await browser.close();done();
 })();
 function f0s0(v){return Math.round(v).toLocaleString('de-DE')}
