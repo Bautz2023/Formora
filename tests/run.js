@@ -236,7 +236,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:16000})},D0);await page.waitForTimeout(400);
    const t1=await T();
    ok(t1.a===false&&t1.k===Math.round(Math.min(800,(16000-t1.b)*83*0.00035))&&t1.k>t0.k&&/16\.000 Schritte/.test(t1.src)&&!/angenommen/.test(t1.src),'Echte Zahl (16.000) ersetzt die Annahme: +'+t1.k+' kcal');
-   ok((await page.textContent('#stInfo')).includes('erhöhen das kcal-Ziel'),'Schritte-Karte nach Eingabe: Hinweis ohne Annahme');
+   ok((await page.textContent('#stInfo')).includes('passt das kcal-Ziel an'),'Schritte-Karte nach Eingabe: Hinweis ohne Annahme');
    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:5000})},D0);await page.waitForTimeout(400);
    const t2=await T();ok(t2.a===false&&t2.k===0&&t2.total<t0.total,'Wenig Schritte (5.000): kein Zuschlag, Ziel sinkt gegenüber der Annahme ('+t0.total+' → '+t2.total+' kcal)');
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
@@ -367,7 +367,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    const rest=await T();
    ok(Math.abs(rest.bmr-(10*83+6.25*184-5*31+5))<1,'Grundumsatz = Mifflin-St-Jeor: '+Math.round(rest.bmr)+' kcal (184 cm, 31 J., 83 kg)');
    ok(Math.abs(rest.alltag-rest.bmr*1.3)<1&&Math.abs(rest.tdee-(rest.alltag+rest.gymK+rest.runK+rest.otherK+rest.stepK))<1,'Verbrauch = Grundumsatz × Alltag + Training + Schritte (nichts doppelt)');
-   ok(rest.total===Math.max(Math.ceil(rest.bmr/50)*50,Math.round((rest.tdee-450)/50)*50),'Tagesziel = Verbrauch − Defizit, auf 50 gerundet: '+rest.total+' kcal');
+   ok(rest.total===Math.max(Math.ceil(rest.bmr/10)*10,Math.round((rest.tdee-450)/10)*10),'Tagesziel = Verbrauch − Defizit, auf 10 gerundet: '+rest.total+' kcal');
    // Lauf 8 km in 54 Min. (Garmin-kcal fehlen → Rechnung nach MET)
    await page.evaluate(async d=>{await db.collection('runs').add({date:d,type:'Easy',km:8,sec:3240})},D0);await page.waitForTimeout(300);
    const run=await T();const perKm=run.runK/83/8;
@@ -761,7 +761,15 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
   {const {page,ctx,errs}=await newPage(browser,{time:'2026-11-24T18:00:00+01:00',width:320});await seed(page,{activity:1.5,sched:{gym:[1],run:[]}});
    const T=d=>page.evaluate(d=>{invalidate();const t=targetFor(d);return {...t}},d||D0);
    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:15000})},D0);await page.waitForTimeout(300);
-   let t=await T();ok(t.stepBase>=17000&&t.stepK===0,'Faktor 1,5 enthält schon ca. '+t.stepBase+' Schritte: 15.000 Schritte geben keinen Zuschlag mehr (vorher ca. +300 kcal doppelt)');
+   let t=await T();ok(t.stepBase>=17000&&t.stepK===Math.round((15000-t.stepBase)*83*0.00035)&&t.stepK<0,'Faktor 1,5 enthält schon ca. '+t.stepBase+' Schritte: 15.000 Schritte → '+t.stepK+' kcal (kein doppelter Zuschlag)');
+   {const a=t.total;await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:18000})},D0);await page.waitForTimeout(300);
+    const b=(await T());ok(b.total-a>=80&&b.stepK-t.stepK===Math.round((18000-t.stepBase)*83*0.00035)-t.stepK,'15.000 → 18.000 Schritte: Ziel steigt '+a+' → '+b.total+' kcal');
+    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:15200})},D0);await page.waitForTimeout(300);
+    ok((await T()).total!==a,'Auch 200 Schritte mehr ändern das Ziel (auf 10 kcal gerundet)');
+    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:15000})},D0);await page.waitForTimeout(300);
+    await page.fill('#stIn','18000');await page.click('#stSave');await page.waitForTimeout(400);
+    ok(/→/.test(await page.textContent('#toastT')),'Toast nach Schritt-Eingabe zeigt neues Ziel: '+(await page.textContent('#toastT')));
+    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:15000})},D0);await page.waitForTimeout(300);}
    ok(await page.evaluate(()=>/Faktor 1,3 genauer/.test(document.getElementById('stInfo').textContent)),'Schritte-Karte erklärt, dass Faktor 1,5 die Schritte schon enthält');
    await page.evaluate(async()=>{await db.doc('settings/main').set({start:'2026-11-03',height:184,age:31,activity:1.3,sched:{gym:[1],run:[]}})});await page.waitForTimeout(300);
    t=await T();ok(t.stepBase===5000&&t.stepK===Math.round((15000-5000)*83*0.00035),'Faktor 1,3: Schritte über 5.000 zählen, 0,35 kcal/kg je 1.000 (+'+t.stepK+' kcal)');

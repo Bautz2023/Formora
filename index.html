@@ -2046,7 +2046,9 @@ const STEPS_PER_RUN_KM=1150;
 /** ctx.km = Lauf-km des Tages (eingetragen oder geplant), ctx.wSteps = Schritte aus weiteren Trainings */
 function stepBonus(ds,kg,ctx={}){const d=dailyOn(ds),base=stepBase(kg,ctx.bmr),has=!!d&&d.steps!=null,st=has?N(d.steps):STEP_ASSUMED;
   const runSteps=has?Math.min(st,Math.round(N(ctx.km)*STEPS_PER_RUN_KM+N(ctx.wSteps))):0;
-  return {k:Math.round(Math.min(800,Math.max(0,st-runSteps-base)*kg*STEP_KCAL_PER_KG)),steps:st,runSteps,base,assumed:!has}}
+  // v93: eingetragene Schritte zählen in beide Richtungen (weniger als im Alltagsfaktor steckt → Abzug), angenommene nur nach oben
+  const raw=(st-runSteps-base)*kg*STEP_KCAL_PER_KG;
+  return {k:Math.round(has?Math.max(-600,Math.min(800,raw)):Math.min(800,Math.max(0,raw))),steps:st,runSteps,base,assumed:!has}}
 /* v92 Weitere Trainings ohne Übungen (daily.workouts, optional): Art, Dauer, Intensität, optional Uhr-kcal.
    kcal netto = (MET × Intensität − Alltagsfaktor) × kg × Stunden – wie beim Laufen nur das, was über den Alltag hinausgeht.
    MET nach Compendium of Physical Activities (Ainsworth 2011/2024). st = typische Schritte pro Minute (werden von den Tagesschritten abgezogen). */
@@ -2083,15 +2085,15 @@ function targetFor(ds){
   if(km)src.push("Lauf "+fmtKm(km)+" km"+(runsLog.length?" (eingetragen)":pkR?" (gewählt)":d.added.run?" (hinzugefügt)":W?" (meine Woche)":" (Plan)"));
   if(W&&W.otherK)src.push(W.label+" (meine Woche)");WO.list.forEach(w=>src.push(woLabel(w)+(ds>c.t?" (geplant)":" (eingetragen)")));
   if(d.skip&&d.skip.gym&&!gymLog)src.push("Gym ausgesetzt");if(d.skip&&d.skip.run&&!runsLog.length)src.push("Lauf ausgesetzt");
-  const stp=stepBonus(ds,kg,{km,wSteps:WO.steps,bmr:bmrOf(kg,CFG)});if(stp.k)src.push(f0(stp.steps)+" Schritte"+(stp.assumed?" (angenommen)":""));
+  const stp=stepBonus(ds,kg,{km,wSteps:WO.steps,bmr:bmrOf(kg,CFG)});if(stp.k||!stp.assumed)src.push(f0(stp.steps)+" Schritte"+(stp.assumed?" (angenommen)":""));
   const stepK=stp.k,bmr=bmrOf(kg,CFG),alltag=bmr*CFG.activity,delta=goalDelta(CFG),adj=adjOn(ds),tdee=alltag+gymK+runK+otherK+stepK;
   // v82: Halbmarathon – 2 Tage Kohlenhydrat-Loading (8 g/kg, Fett runter), Defizit pausiert auch am Wettkampftag
   const rc=raceOf(),load=!!rc&&(ds===addDays(rc.date,-1)||ds===addDays(rc.date,-2)),raceDay=!!rc&&ds===rc.date;
   const dEff=(load||raceDay)&&delta<0?0:delta;if(load)src.push("Kohlenhydrat-Loading (Halbmarathon)");
-  let total=Math.max(Math.ceil(bmr/50)*50,Math.round((tdee+dEff+adj)/50)*50),m=macrosOf(total,CFG.protein);
-  if(load){const f=Math.max(50,Math.round(kg*.7)),cL=Math.max(m.c,Math.round(kg*CARB_LOAD_G_KG));total=Math.max(total,Math.round((m.p*4+f*9+cL*4)/50)*50);m={p:m.p,f,c:Math.max(cL,Math.round((total-m.p*4-f*9)/4))}}
+  let total=Math.max(Math.ceil(bmr/10)*10,Math.round((tdee+dEff+adj)/10)*10),m=macrosOf(total,CFG.protein);
+  if(load){const f=Math.max(50,Math.round(kg*.7)),cL=Math.max(m.c,Math.round(kg*CARB_LOAD_G_KG));total=Math.max(total,Math.round((m.p*4+f*9+cL*4)/10)*10);m={p:m.p,f,c:Math.max(cL,Math.round((total-m.p*4-f*9)/4))}}
   // v84: Ziel mit den vorab angenommenen 10.000 Schritten (zum Vergleich, wenn echte Schritte eingetragen sind)
-  const stepKA=Math.round(Math.min(800,Math.max(0,STEP_ASSUMED-stp.base)*kg*STEP_KCAL_PER_KG)),totAssumed=load?total:Math.max(Math.ceil(bmr/50)*50,Math.round((tdee-stepK+stepKA+dEff+adj)/50)*50);
+  const stepKA=Math.round(Math.min(800,Math.max(0,STEP_ASSUMED-stp.base)*kg*STEP_KCAL_PER_KG)),totAssumed=load?total:Math.max(Math.ceil(bmr/10)*10,Math.round((tdee-stepK+stepKA+dEff+adj)/10)*10);
   return c.tg[ds]={kg,bmr,alltag,gymK,runK,otherK,woK:WO.k,wo:WO.list,stepK,totAssumed,stepsIn:stp.assumed?null:stp.steps,stepBase:stp.base,stepAssumed:!!stp.assumed,stepRun:stp.runSteps,km,tdee,adj,def:dEff<0?-dEff:0,sur:dEff>0?dEff:0,load,total,p:m.p,f:m.f,c:m.c,src:src.length&&!(src.every(x=>/ausgesetzt$/.test(x)))?src.join(" + "):"Ruhetag"+(src.length?" ("+src.join(", ")+")":"")};
 }
 /* ---------- kcal-Ziel anpassen: echter Verbrauch aus Essen + Gewichtstrend (settings/main.kcalAdj) ---------- */
@@ -2382,7 +2384,7 @@ function renderFood(){
   if(sug&&$("goKeep"))$("goKeep").onclick=()=>saveSettings({goal:"keep"});
   if(document.activeElement!==$("fGoal"))$("fGoal").value=CFG.goal;
   $("fBasis").textContent="Ziel basiert auf: "+T.src+" · "+fmtNum(T.kg,1)+" kg"+(cache().bw.length?"":" (angenommen – trag dein Gewicht im Körper-Tab ein)");
-  setHTML($("fCalc"),h`<dt>Grundumsatz × ${fmtNum(CFG.activity,CFG.activity%1?1:0)} (Alltag)</dt><dd>${f0(T.alltag)}</dd>${T.gymK?h`<dt>Gym</dt><dd>+${f0(T.gymK)}</dd>`:""}${T.runK?h`<dt>Laufen ${fmtKm(T.km)} km</dt><dd>+${f0(T.runK)}</dd>`:""}${T.otherK-(T.woK||0)>0?h`<dt>Sonstiger Sport (meine Woche)</dt><dd>+${f0(T.otherK-(T.woK||0))}</dd>`:""}${(T.wo||[]).map(w=>h`<dt>${woLabel(w)}</dt><dd>+${f0(woNet(w,T.kg))}</dd>`)}${T.stepK?h`<dt>Schritte über ${f0(T.stepBase)}${T.stepAssumed?" (angenommen: "+f0(STEP_ASSUMED)+")":""}${T.stepRun?" (ohne ca. "+f0(T.stepRun)+" Laufschritte)":""}</dt><dd>+${f0(T.stepK)}</dd>`:""}${T.def?h`<dt>Defizit</dt><dd>−${f0(T.def)}</dd>`:""}${T.sur?h`<dt>Überschuss (Aufbau)</dt><dd>+${f0(T.sur)}</dd>`:""}${T.adj?h`<dt>Anpassung (echter Verbrauch)</dt><dd>${T.adj>0?"+":"−"}${f0(Math.abs(T.adj))}</dd>`:""}<dt class="sum">Ziel (gerundet)</dt><dd class="sum">${f0(T.total)} kcal</dd>`);
+  setHTML($("fCalc"),h`<dt>Grundumsatz × ${fmtNum(CFG.activity,CFG.activity%1?1:0)} (Alltag)</dt><dd>${f0(T.alltag)}</dd>${T.gymK?h`<dt>Gym</dt><dd>+${f0(T.gymK)}</dd>`:""}${T.runK?h`<dt>Laufen ${fmtKm(T.km)} km</dt><dd>+${f0(T.runK)}</dd>`:""}${T.otherK-(T.woK||0)>0?h`<dt>Sonstiger Sport (meine Woche)</dt><dd>+${f0(T.otherK-(T.woK||0))}</dd>`:""}${(T.wo||[]).map(w=>h`<dt>${woLabel(w)}</dt><dd>+${f0(woNet(w,T.kg))}</dd>`)}${T.stepK?h`<dt>Schritte ${T.stepK<0?"unter":"über"} ${f0(T.stepBase)}${T.stepAssumed?" (angenommen: "+f0(STEP_ASSUMED)+")":""}${T.stepRun?" (ohne ca. "+f0(T.stepRun)+" Laufschritte)":""}</dt><dd>${T.stepK<0?"−"+f0(-T.stepK):"+"+f0(T.stepK)}</dd>`:""}${T.def?h`<dt>Defizit</dt><dd>−${f0(T.def)}</dd>`:""}${T.sur?h`<dt>Überschuss (Aufbau)</dt><dd>+${f0(T.sur)}</dd>`:""}${T.adj?h`<dt>Anpassung (echter Verbrauch)</dt><dd>${T.adj>0?"+":"−"}${f0(Math.abs(T.adj))}</dd>`:""}<dt class="sum">Ziel (gerundet)</dt><dd class="sum">${f0(T.total)} kcal</dd>`);
   $("fCalcTxt").textContent="Grundumsatz (Mifflin, "+CFG.height+" cm, "+CFG.age+" J.) × "+fmtNum(CFG.activity,1)+" für Job und Alltag. Gym ca. "+GYM_KCAL+" kcal. Weitere Trainings (Kurse, HYROX …) nach Dauer und Intensität. Schritte: ca. 0,35 kcal pro kg und 1.000 Schritte über dem, was der Alltagsfaktor schon enthält. Laufen: deine Garmin-Kalorien abzüglich dessen, was die Stunde im Alltag ohnehin verbraucht, sonst ca. 0,85 kcal pro kg und km netto. Eingetragene Einheiten zählen, sonst der Plan (nur heute und künftig). Entscheidend bleibt der Wochentrend auf der Waage.";
   // Wochenleiste (Tag wählen) und Tagebuch
   const mon=monday(ds),maxD=addDays(today(),1);
@@ -4108,7 +4110,7 @@ function renderSteps(){
   setHTML($("stRing"),ringSvg(v!=null?v/g:0,{size:64,stroke:7,cls:"r"}));
   if(document.activeElement!==$("stIn")&&!$("stIn").value)$("stIn").placeholder=v!=null?f0(v):"8450";
   const last7=[...Array(7)].map((_,i)=>dailyOn(addDays(t,i-6))).filter(x=>x&&x.steps!=null).map(x=>N(x.steps));
-  $("stInfo").textContent=(last7.length?"Ø 7 Tage "+f0(avg(last7))+" · "+last7.filter(x=>x>=g).length+"/"+last7.length+" Tage im Ziel · ":"")+(()=>{const b=stepBase();return "Schritte über "+f0(b)+" erhöhen das kcal-Ziel, darunter ändert sich nichts"+(N(CFG.activity)>1.35?" – so viel Bewegung steckt schon in deinem Alltagsfaktor "+fmtNum(CFG.activity,1)+". Trägst du jeden Tag Schritte ein, ist Faktor 1,3 genauer: dann zählt jeder Schritt über 5.000.":".")})();
+  $("stInfo").textContent=(last7.length?"Ø 7 Tage "+f0(avg(last7))+" · "+last7.filter(x=>x>=g).length+"/"+last7.length+" Tage im Ziel · ":"")+(()=>{const b=stepBase();const k=Math.round(kgNow()*STEP_KCAL_PER_KG*1000);return "In deinem Alltagsfaktor "+fmtNum(CFG.activity,1)+" stecken ca. "+f0(b)+" Schritte. Jede eingetragene Schrittzahl passt das kcal-Ziel an: je 1.000 Schritte mehr oder weniger ±"+f0(k)+" kcal."+(N(CFG.activity)>1.35?" Trägst du jeden Tag Schritte ein, ist Faktor 1,3 genauer.":"")})();
   const days=[...Array(14)].map((_,i)=>addDays(t,i-13)),vals=days.map(x=>{const r=dailyOn(x);return r&&r.steps!=null?N(r.steps):0});
   setHTML($("cSteps"),vals.some(Boolean)?h`${barChart(days.map(x=>fmtD(x).slice(0,2)),vals,days.map(()=>g),"var(--accent)","Schritte der letzten 14 Tage: Ø "+f0(avg(vals.filter(Boolean)))+", Ziel "+f0(g))}<div class="legend"><span style="--c:var(--accent)">Schritte</span><span style="--c:var(--sunk)">Ziel</span></div>`:"");
   {const T=targetFor(ds),lbl=stOff?"gestern":"heute",d=T.total-T.totAssumed;
