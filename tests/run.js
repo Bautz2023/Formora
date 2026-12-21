@@ -220,9 +220,9 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
   console.log('Schritte: 10.000 angenommen, echte Zahl ersetzt');
-  {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page);await tab(page,'dash');
+  {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page,{activity:1.3});await tab(page,'dash');
    const T=()=>page.evaluate(d=>{invalidate();const t=targetFor(d);return {k:t.stepK,a:t.stepAssumed,b:t.stepBase,src:t.src,total:t.total}},D0);
-   const t0=await T(),exp=Math.round(Math.min(800,(10000-t0.b)*83*0.0005));
+   const t0=await T(),exp=Math.round(Math.min(800,(10000-t0.b)*83*0.00035));
    ok(t0.a===true&&t0.k===exp&&exp>0&&/10\.000 Schritte \(angenommen\)/.test(t0.src),'Ohne Eingabe: 10.000 Schritte angenommen (+'+t0.k+' kcal, '+t0.src+')');
    ok((await page.textContent('#stKcal')).includes('vorab mit 10.000')&&!(await page.textContent('#stInfo')).includes('Ohne Eingabe'),'Schritte-Karte erklärt die Annahme (nur einmal)');
    {const bx=await page.evaluate(()=>{const r=document.querySelector('#stRing').getBoundingClientRect(),i=document.querySelector('#stIn').getBoundingClientRect();return {ring:r.width,dy:Math.abs((r.top+r.bottom)/2-(i.top+i.bottom)/2)}});ok(bx.ring<=70&&bx.dy<40,'Schritte kompakt: Ring, Zahl und Eingabe in einer Zeile '+JSON.stringify(bx))}
@@ -235,7 +235,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    ok(await page.evaluate(d=>{invalidate();return targetFor('2026-11-20').stepK>0&&targetFor('2026-11-20').stepAssumed},D0),'Auch Tage ohne Eintrag zählen mit der Annahme');
    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:16000})},D0);await page.waitForTimeout(400);
    const t1=await T();
-   ok(t1.a===false&&t1.k===Math.round(Math.min(800,(16000-t1.b)*83*0.0005))&&t1.k>t0.k&&/16\.000 Schritte/.test(t1.src)&&!/angenommen/.test(t1.src),'Echte Zahl (16.000) ersetzt die Annahme: +'+t1.k+' kcal');
+   ok(t1.a===false&&t1.k===Math.round(Math.min(800,(16000-t1.b)*83*0.00035))&&t1.k>t0.k&&/16\.000 Schritte/.test(t1.src)&&!/angenommen/.test(t1.src),'Echte Zahl (16.000) ersetzt die Annahme: +'+t1.k+' kcal');
    ok((await page.textContent('#stInfo')).includes('erhöhen das kcal-Ziel'),'Schritte-Karte nach Eingabe: Hinweis ohne Annahme');
    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:5000})},D0);await page.waitForTimeout(400);
    const t2=await T();ok(t2.a===false&&t2.k===0&&t2.total<t0.total,'Wenig Schritte (5.000): kein Zuschlag, Ziel sinkt gegenüber der Annahme ('+t0.total+' → '+t2.total+' kcal)');
@@ -362,11 +362,11 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
   console.log('Gegenprüfung kcal-Tagesziel');
-  {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page,{sched:{gym:[],run:[]}});
+  {const {page,ctx,errs}=await newPage(browser,{time:T0});await seed(page,{sched:{gym:[],run:[]},activity:1.3});
    const T=(d=D0)=>page.evaluate(d=>{invalidate();const t=targetFor(d);return {...t}},d);
    const rest=await T();
    ok(Math.abs(rest.bmr-(10*83+6.25*184-5*31+5))<1,'Grundumsatz = Mifflin-St-Jeor: '+Math.round(rest.bmr)+' kcal (184 cm, 31 J., 83 kg)');
-   ok(Math.abs(rest.alltag-rest.bmr*1.5)<1&&Math.abs(rest.tdee-(rest.alltag+rest.gymK+rest.runK+rest.otherK+rest.stepK))<1,'Verbrauch = Grundumsatz × Alltag + Training + Schritte (nichts doppelt)');
+   ok(Math.abs(rest.alltag-rest.bmr*1.3)<1&&Math.abs(rest.tdee-(rest.alltag+rest.gymK+rest.runK+rest.otherK+rest.stepK))<1,'Verbrauch = Grundumsatz × Alltag + Training + Schritte (nichts doppelt)');
    ok(rest.total===Math.max(Math.ceil(rest.bmr/50)*50,Math.round((rest.tdee-450)/50)*50),'Tagesziel = Verbrauch − Defizit, auf 50 gerundet: '+rest.total+' kcal');
    // Lauf 8 km in 54 Min. (Garmin-kcal fehlen → Rechnung nach MET)
    await page.evaluate(async d=>{await db.collection('runs').add({date:d,type:'Easy',km:8,sec:3240})},D0);await page.waitForTimeout(300);
@@ -374,14 +374,14 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    ok(perKm>=.75&&perKm<=1.05,'Lauf netto '+Math.round(run.runK)+' kcal = '+perKm.toFixed(2)+' kcal pro kg und km (üblich: 0,75–1,05)');
    // Garmin-kcal vorhanden: brutto minus Ruheumsatz der Laufzeit
    await page.evaluate(async d=>{const r=[...window.__store.runs.keys()][0];await db.doc('runs/'+r).set({date:d,type:'Easy',km:8,sec:3240,kcal:700})},D0);await page.waitForTimeout(300);
-   const g=await T();{const kg=await page.evaluate(()=>kgNow());ok(Math.abs(g.runK-(700-3240/60*1.5*kg/60))<1,'Garmin-Kalorien: 700 brutto − Alltagsumsatz (1,5 × kg pro Std.) = '+Math.round(g.runK)+' netto')}
+   const g=await T();{const kg=await page.evaluate(()=>kgNow());ok(Math.abs(g.runK-(700-3240/60*1.3*kg/60))<1,'Garmin-Kalorien: 700 brutto − Alltagsumsatz (Faktor × kg pro Std.) = '+Math.round(g.runK)+' netto')}
    await page.evaluate(async d=>{const r=[...window.__store.runs.keys()][0];await db.doc('runs/'+r).set({date:d,type:'Easy',km:8,sec:3240})},D0);await page.waitForTimeout(300);
    // Schritte enthalten die Laufschritte: kein doppeltes Zählen
    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:16000})},D0);await page.waitForTimeout(300);
    const sr=await T();
-   ok(sr.stepRun===9200&&sr.stepK===0,'16.000 Schritte inkl. 8 km Lauf: 9.200 Laufschritte abgezogen, Rest 6.800 < 7.500 → kein Zuschlag (stepK '+sr.stepK+')');
+   ok(sr.stepRun===9200&&sr.stepK===Math.round((16000-9200-sr.stepBase)*83*0.00035),'16.000 Schritte inkl. 8 km Lauf: 9.200 Laufschritte abgezogen, nur der Rest über '+sr.stepBase+' zählt (stepK '+sr.stepK+')');
    await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:22000})},D0);await page.waitForTimeout(300);
-   const s3=await T();ok(s3.stepK===Math.round((22000-9200-s3.stepBase)*83*0.0005)&&s3.stepK>0,'22.000 Schritte inkl. Lauf: nur die übrigen 12.800 zählen, +'+s3.stepK+' kcal');
+   const s3=await T();ok(s3.stepK===Math.round((22000-9200-s3.stepBase)*83*0.00035)&&s3.stepK>0,'22.000 Schritte inkl. Lauf: nur die übrigen 12.800 zählen, +'+s3.stepK+' kcal');
    await page.evaluate(async()=>{for(const r of [...window.__store.runs.keys()])await db.doc('runs/'+r).delete()});await page.waitForTimeout(300);
    const s4=await T();ok(s4.stepRun===0&&s4.stepK>s3.stepK,'Ohne Lauf zählen alle 22.000 Schritte (+'+s4.stepK+' kcal)');
    // Gym: pauschal 250 kcal
@@ -679,7 +679,7 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
   console.log('Schritte: Ziel vorab mit 10.000, nach Eintrag angepasst');
-  {const {page,ctx,errs}=await newPage(browser,{time:'2026-11-24T20:00:00+01:00'});await seed(page);
+  {const {page,ctx,errs}=await newPage(browser,{time:'2026-11-24T20:00:00+01:00'});await seed(page,{activity:1.3});
    await tab(page,'dash');
    const T0k=await page.evaluate(()=>targetFor(today()).total);
    let t=await page.textContent('#stKcal');ok(/vorab mit 10\.000 Schritten/.test(t)&&t.includes(f0s0(T0k)),'Ohne Eintrag: Ziel vorab mit 10.000 Schritten ('+t.trim()+')');
@@ -755,6 +755,43 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    const pm=await page.evaluate(()=>planMealsOf('2026-11-24'));
    ok(pm.length===2&&pm.some(x=>x.name==='Quark'&&x.meal==='Snack 2')&&pm.some(x=>x.name==='Lachs mit Reis'&&x.meal==='Mittag'&&x.kcal===650),'Geplant (planMeals): Quark + Lachs, Mahlzeit änderbar');
    ok(await page.evaluate(()=>[...window.__store.meals.values()].filter(m=>m.date==='2026-11-24').length===0),'Geplantes landet nicht im Tagebuch');
+   ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
+
+  console.log('v92 · Schritte ohne Doppelzählung, Training ohne Übungen');
+  {const {page,ctx,errs}=await newPage(browser,{time:'2026-11-24T18:00:00+01:00',width:320});await seed(page,{activity:1.5,sched:{gym:[1],run:[]}});
+   const T=d=>page.evaluate(d=>{invalidate();const t=targetFor(d);return {...t}},d||D0);
+   await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:15000})},D0);await page.waitForTimeout(300);
+   let t=await T();ok(t.stepBase>=17000&&t.stepK===0,'Faktor 1,5 enthält schon ca. '+t.stepBase+' Schritte: 15.000 Schritte geben keinen Zuschlag mehr (vorher ca. +300 kcal doppelt)');
+   ok(await page.evaluate(()=>/Faktor 1,3 genauer/.test(document.getElementById('stInfo').textContent)),'Schritte-Karte erklärt, dass Faktor 1,5 die Schritte schon enthält');
+   await page.evaluate(async()=>{await db.doc('settings/main').set({start:'2026-11-03',height:184,age:31,activity:1.3,sched:{gym:[1],run:[]}})});await page.waitForTimeout(300);
+   t=await T();ok(t.stepBase===5000&&t.stepK===Math.round((15000-5000)*83*0.00035),'Faktor 1,3: Schritte über 5.000 zählen, 0,35 kcal/kg je 1.000 (+'+t.stepK+' kcal)');
+   await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:15000,pick:{run:6}})},D0);await page.waitForTimeout(300);
+   t=await T();ok(t.km===6&&t.stepRun===6900&&t.stepK===Math.round((15000-6900-5000)*83*0.00035),'Geplanter Lauf (noch nicht eingetragen): Laufschritte trotzdem abgezogen, nichts doppelt');
+   await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d})},D0);await page.waitForTimeout(300);
+   const g0=await T();ok(g0.gymK===250,'Gym geplant: 250 kcal');
+   await tab(page,'gym');ok(await page.isVisible('#woCard'),'Gym-Tab: „Training ohne Übungen“');
+   await page.click('#woFold summary');await page.waitForTimeout(150);
+   ok(await page.$$eval('#woType option',o=>o.length)>=12,'Viele Trainingsarten wählbar');
+   await page.selectOption('#woType','hyrox');await page.fill('#woMin','60');await page.dispatchEvent('#woMin','input');
+   const est=await page.textContent('#woEst'),exp=Math.round((8-1.3)*83);ok(est.replace(/\D/g,'')===String(exp),'HYROX 60 Min: '+est.trim()+' = (8 MET − 1,3) × 83 kg');
+   ok(/ersetzt die geplante Gym-Einheit/.test(await page.textContent('#woEstSub')),'Hinweis: ersetzt die geplante Gym-Einheit');
+   await page.click('#woSave');await page.waitForTimeout(400);
+   let dl=await daily(page,D0);ok(Array.isArray(dl.workouts)&&dl.workouts[0].t==='hyrox'&&dl.workouts[0].min===60&&dl.workouts[0].i===2,'Gespeichert in daily.workouts (Art, Dauer, Intensität)');
+   t=await T();ok(t.gymK===0&&t.woK===exp&&Math.abs(t.total-g0.total-(exp-250))<=50&&/HYROX/.test(t.src),'Ziel: HYROX statt geplantem Gym ('+g0.total+' → '+t.total+')');
+   ok(/HYROX/.test(await page.textContent('#woList'))&&/HYROX/.test(await page.textContent('#woSum')),'Liste und Kopfzeile zeigen das Training');
+   await page.click('#woFold summary');await page.waitForTimeout(150);await page.selectOption('#woType','swim');await page.fill('#woMin','45');await page.click('[data-woi="3"]');await page.fill('#woKcal','520');await page.dispatchEvent('#woKcal','input');await page.click('#woSave');await page.waitForTimeout(400);
+   dl=await daily(page,D0);t=await T();const kg=83,sw=Math.round(520-45*1.3*kg/60);
+   ok(dl.workouts.length===2&&dl.workouts[1].kcal===520&&dl.workouts[1].i===3&&t.woK===exp+sw,'Mit Uhr-kcal: 520 − Alltag in 45 Min = '+sw+' netto');
+   await page.click('#woFold summary');await page.waitForTimeout(150);await page.fill('#woMin','2');await page.click('#woSave');await page.waitForTimeout(200);
+   ok((await daily(page,D0)).workouts.length===2&&/5 bis 600/.test(await page.textContent('#toastT')),'2 Minuten abgelehnt');
+   await page.fill('#woMin','60');await page.selectOption('#woType','kraft');
+   await page.fill('#woDate','2026-11-25');await page.click('#woSave');await page.waitForTimeout(400);
+   ok(await page.evaluate(()=>{invalidate();const t=targetFor('2026-11-25');return t.woK>0&&/Krafttraining 60 Min.*\(geplant\)/.test(t.src)}),'Für morgen planbar: Krafttraining zählt im Ziel von morgen');
+   {const o=await overflow(page);ok(o<=0,'Gym-Tab mit Trainings bei 320 px ohne Überlauf ('+o+'px)')}
+   await page.click('#woList [data-wo-del="2026-11-24|0"]');await page.waitForTimeout(400);
+   ok((await daily(page,D0)).workouts.length===1,'✕ löscht ein Training');await page.click('#toastUndo');await page.waitForTimeout(400);
+   ok((await daily(page,D0)).workouts.length===2,'… Rückgängig stellt es wieder her');
+   ok(await page.evaluate(()=>weekUnits().done>=2),'Trainings zählen als erledigte Einheiten der Woche');
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
   await browser.close();done();

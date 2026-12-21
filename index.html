@@ -805,6 +805,16 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .vcck{padding:4px}.vcck input{width:22px;height:22px}
 .vcm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.vcm b{font:600 14.5px var(--display)}.vcm span{font-size:12.5px;color:var(--muted)}
 .vcopt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.vcopt select{min-height:36px;padding:4px 8px;max-width:60%}
+/* v92 Training ohne Übungen */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid2>*{min-width:0}
+#woCard{padding-top:12px;padding-bottom:12px}
+#woCard>details>summary{list-style:none}
+.wosum{display:flex;flex-direction:column;gap:2px;flex:1;text-align:left;align-items:flex-start;min-width:0}.wosum b{font:650 15px var(--display)}
+.woest{display:flex;flex-direction:column;gap:2px;background:var(--sunk);border-radius:var(--r-sm);padding:10px 12px}.woest b{font:700 22px var(--display);color:var(--accent)}
+.wolist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.wolist li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--sunk);border-radius:var(--r-sm);padding:8px 10px}
+.wolist li>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+#woCard .f>span{font-size:13px;color:var(--muted)}
 </style>
 
 <div class="wrap">
@@ -1126,6 +1136,22 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 
   <!-- GYM -->
   <section class="view" id="v-gym" role="tabpanel" aria-labelledby="tab-gym" hidden>
+    <!-- v92 Training ohne Übungen -->
+    <div class="card" id="woCard">
+      <details class="tree fold" id="woFold"><summary><span class="wosum"><b>＋ Training ohne Übungen</b><span class="label" id="woSum">Kurs, HYROX, „1 Std. Krafttraining“ …</span></span></summary>
+      <div class="foldin" style="display:flex;flex-direction:column;gap:12px">
+        <div class="ex-last">Nur Art und Dauer – Formora rechnet die Kalorien, die über deinen Alltag hinausgehen, ins Tagesziel.</div>
+        <label class="f">Art<select id="woType"></select></label><label class="f">Datum<input type="date" id="woDate"></label>
+        <div class="row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
+          <div class="f"><span>Dauer (Minuten)</span><div class="stepper"><button class="stp" data-wo-min="-15" aria-label="15 Minuten weniger">−</button><input class="km-in" id="woMin" inputmode="numeric" aria-label="Dauer in Minuten" value="60"><button class="stp" data-wo-min="15" aria-label="15 Minuten mehr">+</button></div></div>
+          <div class="f"><span>Intensität</span><div class="chips" id="woInt" role="group" aria-label="Intensität"><button class="chip sm" data-woi="1" aria-pressed="false">locker</button><button class="chip sm" data-woi="2" aria-pressed="true">normal</button><button class="chip sm" data-woi="3" aria-pressed="false">hart</button></div></div>
+        </div>
+        <label class="f">kcal laut Uhr (optional, gesamt)<input id="woKcal" inputmode="numeric" placeholder="z. B. 650"></label>
+        <div class="woest"><b id="woEst">–</b><span class="label" id="woEstSub"></span></div>
+        <button class="btn wide" id="woSave">Training speichern</button>
+      </div></details>
+      <div id="woList"></div>
+    </div>
     <div class="card">
       <div class="editbar" id="eb-gym" hidden><span>Einheit bearbeiten</span><button class="btn ghost" data-cancel="gym">Abbrechen</button></div>
       <div class="chips" id="gymMode" role="group" aria-label="Trainingsart"><button class="chip" data-gm="plan" aria-pressed="true">Fester Plan</button><button class="chip" data-gm="free" aria-pressed="false">Individuell</button></div>
@@ -2005,16 +2031,37 @@ function dayLoad(w,kg){
 const bmrOf=(kg,cfg)=>cfg.bf?370+21.6*kg*(1-cfg.bf/100):10*kg+6.25*cfg.height-5*cfg.age+(cfg.sex==="f"?-161:5);
 const goalDelta=cfg=>cfg.goal==="cut"?-cfg.deficit:cfg.goal==="bulk"?cfg.surplus:0;
 const macrosOf=(total,protein)=>{const f=Math.max(70,Math.round(total*.22/9));return {p:protein,f,c:Math.max(0,Math.round((total-protein*4-f*9)/4))}};
-/* v65: Schritte über dem, was der Alltags-Faktor schon enthält, zählen zum Verbrauch (nur eingetragene Tage, nur nach oben) */
-const STEP_KCAL_PER_KG=0.0005;
-function stepBase(){return Math.round(Math.max(3000,Math.min(15000,5000+(N(CFG.activity)-1.3)*12500))/500)*500}
+/* v65/v92: Schritte über dem, was der Alltagsfaktor schon enthält, zählen zum Verbrauch (nur nach oben).
+   v92: netto ca. 0,35 kcal pro kg und 1.000 Schritte (ACSM: Gehen ≈ 0,5 kcal/kg/km netto, ca. 1.300–1.500 Alltagsschritte/km).
+   Die Basis passt jetzt zum Alltagsfaktor: alles über 1,3 (sitzend, ca. 5.000 Schritte) wird in Schritte umgerechnet –
+   vorher zählte z. B. Faktor 1,5 nur 7.500 Schritte, obwohl er rund 360 kcal (≈ 17.500 Schritte) mehr Alltag enthält → doppelt gezählt. */
+const STEP_KCAL_PER_KG=0.00035;
+function stepBase(kg,bmr){kg=kg>0?kg:kgNow();bmr=bmr>0?bmr:bmrOf(kg,CFG);
+  const extra=(Math.min(2,Math.max(1.1,N(CFG.activity)||1.3))-1.3)*bmr/(kg*STEP_KCAL_PER_KG);
+  return Math.round(Math.max(3000,Math.min(25000,5000+extra))/500)*500}
 /** Ohne Eingabe rechnet die App mit 10.000 Schritten am Tag; die echte Zahl trägst du am Abend ein und ersetzt die Annahme */
 const STEP_ASSUMED=10000;
-/** Die Uhr zählt Laufschritte mit. Sie sind schon in den Lauf-kcal enthalten und werden hier abgezogen (ca. 1.150 Schritte pro km) */
+/** Die Uhr zählt Lauf- und Trainingsschritte mit. Sie stecken schon in deren kcal und werden hier abgezogen (ca. 1.150 Schritte pro Lauf-km) */
 const STEPS_PER_RUN_KM=1150;
-function stepBonus(ds,kg){const d=dailyOn(ds),base=stepBase(),has=!!d&&d.steps!=null,st=has?N(d.steps):STEP_ASSUMED;
-  const runSteps=has?Math.min(st,Math.round(sum(S.runs.filter(r=>r.date===ds).map(r=>N(r.km)))*STEPS_PER_RUN_KM)):0;
+/** ctx.km = Lauf-km des Tages (eingetragen oder geplant), ctx.wSteps = Schritte aus weiteren Trainings */
+function stepBonus(ds,kg,ctx={}){const d=dailyOn(ds),base=stepBase(kg,ctx.bmr),has=!!d&&d.steps!=null,st=has?N(d.steps):STEP_ASSUMED;
+  const runSteps=has?Math.min(st,Math.round(N(ctx.km)*STEPS_PER_RUN_KM+N(ctx.wSteps))):0;
   return {k:Math.round(Math.min(800,Math.max(0,st-runSteps-base)*kg*STEP_KCAL_PER_KG)),steps:st,runSteps,base,assumed:!has}}
+/* v92 Weitere Trainings ohne Übungen (daily.workouts, optional): Art, Dauer, Intensität, optional Uhr-kcal.
+   kcal netto = (MET × Intensität − Alltagsfaktor) × kg × Stunden – wie beim Laufen nur das, was über den Alltag hinausgeht.
+   MET nach Compendium of Physical Activities (Ainsworth 2011/2024). st = typische Schritte pro Minute (werden von den Tagesschritten abgezogen). */
+const WO_TYPES={kraft:{n:"Krafttraining",met:5.0,st:20,g:1},hyrox:{n:"HYROX / Functional",met:8.0,st:60,g:1},hiit:{n:"HIIT / Zirkel / CrossFit",met:8.0,st:30,g:1},
+  kurs:{n:"Fitnesskurs (z. B. Body Pump)",met:5.5,st:20,g:1},spin:{n:"Spinning / Indoor-Cycling",met:8.5,st:0},rad:{n:"Radfahren",met:7.0,st:0},
+  swim:{n:"Schwimmen",met:7.0,st:0},row:{n:"Rudergerät",met:7.0,st:0},cross:{n:"Crosstrainer",met:5.0,st:40},hike:{n:"Wandern",met:6.0,st:100},
+  team:{n:"Fußball / Teamsport",met:7.0,st:90},racket:{n:"Tennis / Padel",met:7.0,st:60},yoga:{n:"Yoga / Mobility",met:2.5,st:0},sonst:{n:"Sonstiges",met:5.0,st:30}};
+const WO_INT={1:{n:"locker",f:.8},2:{n:"normal",f:1},3:{n:"hart",f:1.2}};
+const woT=w=>WO_TYPES[w&&w.t]||WO_TYPES.sonst;
+function woNet(w,kg){const min=Math.max(0,Math.min(600,N(w&&w.min)));if(!min||!(kg>0))return 0;
+  if(N(w.kcal)>0)return Math.max(0,Math.round(N(w.kcal)-min*restPerMin(kg)));
+  const base=Math.min(2,Math.max(1,N(CFG.activity)||1));return Math.round(Math.max(0,woT(w).met*(WO_INT[w.i]||WO_INT[2]).f-base)*kg*min/60)}
+const woOf=ds=>{const d=dailyOn(ds);return d&&Array.isArray(d.workouts)?d.workouts.filter(w=>w&&typeof w==="object"&&N(w.min)>0):[]};
+const woLabel=w=>woT(w).n+" "+f0(w.min)+" Min"+(w.i&&w.i!==2&&WO_INT[w.i]?" ("+WO_INT[w.i].n+")":"");
+function woDay(ds,kg){const L=woOf(ds);let k=0,steps=0;L.forEach(w=>{k+=woNet(w,kg);steps+=N(w.min)*woT(w).st});return {list:L,k,steps:Math.round(steps),kraft:L.some(w=>woT(w).g)}}
 function targetFor(ds){
   const c=cache();if(c.tg[ds])return c.tg[ds];
   const kg=kgNow(),d=planDay(ds),future=ds>=c.t,useWeek=CFG.weekSrc==="week"&&!!CFG.week;
@@ -2025,16 +2072,18 @@ function targetFor(ds){
   if(runsLog.length)runsLog.forEach(r=>{const rk=N(r.km);km+=rk;runK+=N(r.kcal)?Math.max(0,N(r.kcal)-N(r.sec)/60*restPerMin(kg)):runKcalNet(rk,N(r.sec)||rk*runPaceNow(),kg)});
   else if(future){if(W){km=W.km;runK=W.runK}else if(d.run){km=d.run.km;runK=runPlanKcal(km,kg)}}
   if(W)otherK=W.otherK;
+  const WO=woDay(ds,kg);otherK+=WO.k;
   const dS=dailyOn(ds);if(dS&&dS.skipGym&&!gymLog)gymK=0;if(dS&&dS.skipRun&&!runsLog.length){runK=0;km=0}
   if(d.added.gym&&!gymLog&&future)gymK=GYM_KCAL;if(d.added.run&&!runsLog.length&&future){km=d.run.km;runK=runPlanKcal(km,kg)}
   const pk=dS&&dS.pick&&typeof dS.pick==="object"?dS.pick:null,pkG=!!pk&&"gym" in pk,pkR=!!pk&&"run" in pk;
   if(future&&pkG&&!gymLog)gymK=d.gym?GYM_KCAL:0;
   if(future&&pkR&&!runsLog.length){km=d.run?d.run.km:0;runK=d.run?runPlanKcal(km,kg):0}
+  if(WO.kraft&&!gymLog)gymK=0;   // Krafttraining/Kurs/HYROX ohne Übungen ersetzt die geplante Gym-Einheit (sonst doppelt)
   if(gymK)src.push(gymLog?"Gym (eingetragen)":pkG&&d.gym?TEMPLATES[d.gym].name+" (gewählt)":d.added.gym?TEMPLATES[d.gym].name+" (hinzugefügt)":W?"Gym (meine Woche)":TEMPLATES[d.gym].name+" (Plan)");
   if(km)src.push("Lauf "+fmtKm(km)+" km"+(runsLog.length?" (eingetragen)":pkR?" (gewählt)":d.added.run?" (hinzugefügt)":W?" (meine Woche)":" (Plan)"));
-  if(otherK)src.push(W.label+" (meine Woche)");
+  if(W&&W.otherK)src.push(W.label+" (meine Woche)");WO.list.forEach(w=>src.push(woLabel(w)+(ds>c.t?" (geplant)":" (eingetragen)")));
   if(d.skip&&d.skip.gym&&!gymLog)src.push("Gym ausgesetzt");if(d.skip&&d.skip.run&&!runsLog.length)src.push("Lauf ausgesetzt");
-  const stp=stepBonus(ds,kg);if(stp.k)src.push(f0(stp.steps)+" Schritte"+(stp.assumed?" (angenommen)":""));
+  const stp=stepBonus(ds,kg,{km,wSteps:WO.steps,bmr:bmrOf(kg,CFG)});if(stp.k)src.push(f0(stp.steps)+" Schritte"+(stp.assumed?" (angenommen)":""));
   const stepK=stp.k,bmr=bmrOf(kg,CFG),alltag=bmr*CFG.activity,delta=goalDelta(CFG),adj=adjOn(ds),tdee=alltag+gymK+runK+otherK+stepK;
   // v82: Halbmarathon – 2 Tage Kohlenhydrat-Loading (8 g/kg, Fett runter), Defizit pausiert auch am Wettkampftag
   const rc=raceOf(),load=!!rc&&(ds===addDays(rc.date,-1)||ds===addDays(rc.date,-2)),raceDay=!!rc&&ds===rc.date;
@@ -2043,7 +2092,7 @@ function targetFor(ds){
   if(load){const f=Math.max(50,Math.round(kg*.7)),cL=Math.max(m.c,Math.round(kg*CARB_LOAD_G_KG));total=Math.max(total,Math.round((m.p*4+f*9+cL*4)/50)*50);m={p:m.p,f,c:Math.max(cL,Math.round((total-m.p*4-f*9)/4))}}
   // v84: Ziel mit den vorab angenommenen 10.000 Schritten (zum Vergleich, wenn echte Schritte eingetragen sind)
   const stepKA=Math.round(Math.min(800,Math.max(0,STEP_ASSUMED-stp.base)*kg*STEP_KCAL_PER_KG)),totAssumed=load?total:Math.max(Math.ceil(bmr/50)*50,Math.round((tdee-stepK+stepKA+dEff+adj)/50)*50);
-  return c.tg[ds]={kg,bmr,alltag,gymK,runK,otherK,stepK,totAssumed,stepsIn:stp.assumed?null:stp.steps,stepBase:stp.base,stepAssumed:!!stp.assumed,stepRun:stp.runSteps,km,tdee,adj,def:dEff<0?-dEff:0,sur:dEff>0?dEff:0,load,total,p:m.p,f:m.f,c:m.c,src:src.length&&!(src.every(x=>/ausgesetzt$/.test(x)))?src.join(" + "):"Ruhetag"+(src.length?" ("+src.join(", ")+")":"")};
+  return c.tg[ds]={kg,bmr,alltag,gymK,runK,otherK,woK:WO.k,wo:WO.list,stepK,totAssumed,stepsIn:stp.assumed?null:stp.steps,stepBase:stp.base,stepAssumed:!!stp.assumed,stepRun:stp.runSteps,km,tdee,adj,def:dEff<0?-dEff:0,sur:dEff>0?dEff:0,load,total,p:m.p,f:m.f,c:m.c,src:src.length&&!(src.every(x=>/ausgesetzt$/.test(x)))?src.join(" + "):"Ruhetag"+(src.length?" ("+src.join(", ")+")":"")};
 }
 /* ---------- kcal-Ziel anpassen: echter Verbrauch aus Essen + Gewichtstrend (settings/main.kcalAdj) ---------- */
 const AD={win:14,minDays:10,minWeigh:5,minSpan:9,step:150,max:600,kcalKg:7700};
@@ -2333,8 +2382,8 @@ function renderFood(){
   if(sug&&$("goKeep"))$("goKeep").onclick=()=>saveSettings({goal:"keep"});
   if(document.activeElement!==$("fGoal"))$("fGoal").value=CFG.goal;
   $("fBasis").textContent="Ziel basiert auf: "+T.src+" · "+fmtNum(T.kg,1)+" kg"+(cache().bw.length?"":" (angenommen – trag dein Gewicht im Körper-Tab ein)");
-  setHTML($("fCalc"),h`<dt>Grundumsatz × ${fmtNum(CFG.activity,CFG.activity%1?1:0)} (Alltag)</dt><dd>${f0(T.alltag)}</dd>${T.gymK?h`<dt>Gym</dt><dd>+${f0(T.gymK)}</dd>`:""}${T.runK?h`<dt>Laufen ${fmtKm(T.km)} km</dt><dd>+${f0(T.runK)}</dd>`:""}${T.otherK?h`<dt>Sonstiger Sport</dt><dd>+${f0(T.otherK)}</dd>`:""}${T.stepK?h`<dt>Schritte über ${f0(T.stepBase)}${T.stepAssumed?" (angenommen: "+f0(STEP_ASSUMED)+")":""}${T.stepRun?" (ohne ca. "+f0(T.stepRun)+" Laufschritte)":""}</dt><dd>+${f0(T.stepK)}</dd>`:""}${T.def?h`<dt>Defizit</dt><dd>−${f0(T.def)}</dd>`:""}${T.sur?h`<dt>Überschuss (Aufbau)</dt><dd>+${f0(T.sur)}</dd>`:""}${T.adj?h`<dt>Anpassung (echter Verbrauch)</dt><dd>${T.adj>0?"+":"−"}${f0(Math.abs(T.adj))}</dd>`:""}<dt class="sum">Ziel (gerundet)</dt><dd class="sum">${f0(T.total)} kcal</dd>`);
-  $("fCalcTxt").textContent="Grundumsatz (Mifflin, "+CFG.height+" cm, "+CFG.age+" J.) × "+fmtNum(CFG.activity,1)+" für Job und Alltag. Gym ca. "+GYM_KCAL+" kcal. Laufen: deine Garmin-Kalorien abzüglich dessen, was die Stunde im Alltag ohnehin verbraucht, sonst ca. 0,85 kcal pro kg und km netto. Eingetragene Einheiten zählen, sonst der Plan (nur heute und künftig). Entscheidend bleibt der Wochentrend auf der Waage.";
+  setHTML($("fCalc"),h`<dt>Grundumsatz × ${fmtNum(CFG.activity,CFG.activity%1?1:0)} (Alltag)</dt><dd>${f0(T.alltag)}</dd>${T.gymK?h`<dt>Gym</dt><dd>+${f0(T.gymK)}</dd>`:""}${T.runK?h`<dt>Laufen ${fmtKm(T.km)} km</dt><dd>+${f0(T.runK)}</dd>`:""}${T.otherK-(T.woK||0)>0?h`<dt>Sonstiger Sport (meine Woche)</dt><dd>+${f0(T.otherK-(T.woK||0))}</dd>`:""}${(T.wo||[]).map(w=>h`<dt>${woLabel(w)}</dt><dd>+${f0(woNet(w,T.kg))}</dd>`)}${T.stepK?h`<dt>Schritte über ${f0(T.stepBase)}${T.stepAssumed?" (angenommen: "+f0(STEP_ASSUMED)+")":""}${T.stepRun?" (ohne ca. "+f0(T.stepRun)+" Laufschritte)":""}</dt><dd>+${f0(T.stepK)}</dd>`:""}${T.def?h`<dt>Defizit</dt><dd>−${f0(T.def)}</dd>`:""}${T.sur?h`<dt>Überschuss (Aufbau)</dt><dd>+${f0(T.sur)}</dd>`:""}${T.adj?h`<dt>Anpassung (echter Verbrauch)</dt><dd>${T.adj>0?"+":"−"}${f0(Math.abs(T.adj))}</dd>`:""}<dt class="sum">Ziel (gerundet)</dt><dd class="sum">${f0(T.total)} kcal</dd>`);
+  $("fCalcTxt").textContent="Grundumsatz (Mifflin, "+CFG.height+" cm, "+CFG.age+" J.) × "+fmtNum(CFG.activity,1)+" für Job und Alltag. Gym ca. "+GYM_KCAL+" kcal. Weitere Trainings (Kurse, HYROX …) nach Dauer und Intensität. Schritte: ca. 0,35 kcal pro kg und 1.000 Schritte über dem, was der Alltagsfaktor schon enthält. Laufen: deine Garmin-Kalorien abzüglich dessen, was die Stunde im Alltag ohnehin verbraucht, sonst ca. 0,85 kcal pro kg und km netto. Eingetragene Einheiten zählen, sonst der Plan (nur heute und künftig). Entscheidend bleibt der Wochentrend auf der Waage.";
   // Wochenleiste (Tag wählen) und Tagebuch
   const mon=monday(ds),maxD=addDays(today(),1);
   setHTML($("fWeek"),[...Array(7)].map((_,i)=>{const d=addDays(mon,i),has=S.meals.some(x=>x.date===d);
@@ -4059,7 +4108,7 @@ function renderSteps(){
   setHTML($("stRing"),ringSvg(v!=null?v/g:0,{size:64,stroke:7,cls:"r"}));
   if(document.activeElement!==$("stIn")&&!$("stIn").value)$("stIn").placeholder=v!=null?f0(v):"8450";
   const last7=[...Array(7)].map((_,i)=>dailyOn(addDays(t,i-6))).filter(x=>x&&x.steps!=null).map(x=>N(x.steps));
-  $("stInfo").textContent=(last7.length?"Ø 7 Tage "+f0(avg(last7))+" · "+last7.filter(x=>x>=g).length+"/"+last7.length+" Tage im Ziel · ":"")+"Schritte über "+f0(stepBase())+" erhöhen das kcal-Ziel, darunter ändert sich nichts.";
+  $("stInfo").textContent=(last7.length?"Ø 7 Tage "+f0(avg(last7))+" · "+last7.filter(x=>x>=g).length+"/"+last7.length+" Tage im Ziel · ":"")+(()=>{const b=stepBase();return "Schritte über "+f0(b)+" erhöhen das kcal-Ziel, darunter ändert sich nichts"+(N(CFG.activity)>1.35?" – so viel Bewegung steckt schon in deinem Alltagsfaktor "+fmtNum(CFG.activity,1)+". Trägst du jeden Tag Schritte ein, ist Faktor 1,3 genauer: dann zählt jeder Schritt über 5.000.":".")})();
   const days=[...Array(14)].map((_,i)=>addDays(t,i-13)),vals=days.map(x=>{const r=dailyOn(x);return r&&r.steps!=null?N(r.steps):0});
   setHTML($("cSteps"),vals.some(Boolean)?h`${barChart(days.map(x=>fmtD(x).slice(0,2)),vals,days.map(()=>g),"var(--accent)","Schritte der letzten 14 Tage: Ø "+f0(avg(vals.filter(Boolean)))+", Ziel "+f0(g))}<div class="legend"><span style="--c:var(--accent)">Schritte</span><span style="--c:var(--sunk)">Ziel</span></div>`:"");
   {const T=targetFor(ds),lbl=stOff?"gestern":"heute",d=T.total-T.totAssumed;
@@ -4170,8 +4219,8 @@ function setOrb(k){orbOpen=orbOpen===k?null:k;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-orb]");if(b){setOrb(b.dataset.orb);return}
   const x=e.target.closest("[data-orbx]");if(x){const k=x.dataset.orbx;setOrb(k);const ob=document.querySelector(`[data-orb="${k}"]`);if(ob)ob.focus({preventScroll:true})}});
 function weekUnits(t=today()){const m=monday(t);let plan=0,done=0;
-  for(let i=0;i<7;i++){const ds=addDays(m,i),d=planDay(ds),g=S.sessions.some(s=>s.date===ds),r=S.runs.some(x=>x.date===ds);
-    plan+=(d.gym||g?1:0)+(d.run||r?1:0);done+=(g?1:0)+(r?1:0)}return {plan,done}}
+  for(let i=0;i<7;i++){const ds=addDays(m,i),d=planDay(ds),g=S.sessions.some(s=>s.date===ds)||woOf(ds).some(w=>woT(w).g)&&ds<=today(),r=S.runs.some(x=>x.date===ds),o=ds<=today()&&woOf(ds).some(w=>!woT(w).g);
+    plan+=(d.gym||g?1:0)+(d.run||r?1:0)+(o?1:0);done+=(g?1:0)+(r?1:0)+(o?1:0)}return {plan,done}}
 function renderOrbs(){
   const W=weekUnits(),set=(k,v)=>{const el=$("orbV-"+k);if(el)el.textContent=v};
   set("tr",W.plan?"Woche: "+W.done+" von "+W.plan+" Einheiten":"noch kein Training geplant");
@@ -4308,6 +4357,7 @@ function dayBudget(ds){const T=targetFor(ds),eaten=eatenOn(ds).k,planned=sum(pla
 function wpWorkTxt(ds){const d=planDay(ds),a=[],g=S.sessions.filter(s=>s.date===ds),r=S.runs.filter(x=>x.date===ds);
   if(r.length)a.push("✓ Lauf "+fmtKm(sum(r.map(x=>N(x.km))))+" km");else if(d.run)a.push("Lauf "+fmtKm(d.run.km)+" km");
   if(g.length)a.push("✓ "+(GYM_LBL[g[0].day]||"Gym"));else if(d.gym)a.push(GYM_LBL[d.gym]||TEMPLATES[d.gym].name);
+  woOf(ds).forEach(w=>a.push(woT(w).n+" "+f0(w.min)+" Min"));
   const pm=planMealsOf(ds).length;if(pm)a.push(pm+(pm===1?" Mahlzeit":" Mahlzeiten"));return a.length?a.join(" · "):"Ruhetag"}
 function renderWeekPlan(){
   if(!$("wpBody"))return;const t=today(),m=addDays(monday(t),wp.off*7),days=[...Array(7)].map((_,i)=>addDays(m,i));
@@ -4802,7 +4852,7 @@ function render(){
   invalidate();applyPaces();const t=today(),thisMon=monday(t),I=planInfo(t),P=I.P,wk=I.wk;
   setHTML($("weekBadge"),I.mode==="hm"?h`HM-Woche <b>${wk}</b> / 12`:h`Aufbau <b>${wk}</b> / 4`);
   document.querySelectorAll(".paceHint").forEach(x=>x.textContent=paceHintTxt());
-  renderToday();renderCoachCheck();renderPaCard();renderWarmup();renderRecovery();renderSteps();renderSettings();renderCheck();renderAdapt();renderTrain();renderWkTake();renderOrbs();renderGymMode();renderProgress();wcRender();renderMeas();renderCoach();if(!$("wkSet").contains(document.activeElement)||document.activeElement.tagName!=="INPUT")renderWkSet();
+  renderToday();renderWo();renderCoachCheck();renderPaCard();renderWarmup();renderRecovery();renderSteps();renderSettings();renderCheck();renderAdapt();renderTrain();renderWkTake();renderOrbs();renderGymMode();renderProgress();wcRender();renderMeas();renderCoach();if(!$("wkSet").contains(document.activeElement)||document.activeElement.tagName!=="INPUT")renderWkSet();
   // Kacheln
   const wkRuns=S.runs.filter(r=>monday(r.date)===thisMon),km=sum(wkRuns.map(r=>N(r.km))),PW=weekPlan(thisMon);
   setHTML($("tKm"),h`${fmtNum(km,1)}<small>km</small>`);
@@ -5427,6 +5477,42 @@ function exiClose(){if($("exiSheet").hidden)return;$("exiSheet").hidden=true;doc
 document.addEventListener("click",e=>{const b=e.target.closest("[data-exinfo]");if(b){const d=draft[+b.dataset.exinfo];if(d)exiOpen(d.name)}
   if(e.target.closest("[data-exiclose]"))exiClose()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("exiSheet").hidden)exiClose()});
+/* =====================================================================
+   v92 Training ohne Übungen: Eingabe im Gym-Tab (daily.workouts)
+   ===================================================================== */
+let woI=2;
+const WO_MAX=6;
+function woForm(){const ds=$("woDate").value||today(),min=num($("woMin").value),wk=num($("woKcal").value);return {ds,w:{t:$("woType").value in WO_TYPES?$("woType").value:"sonst",min:min==null?0:Math.round(min),i:woI,...(wk>0?{kcal:Math.round(wk)}:{})}}}
+function woLive(){const {w}=woForm(),kg=kgNow();
+  if(!(w.min>=5&&w.min<=600)){$("woEst").textContent="–";$("woEstSub").textContent="Dauer 5 bis 600 Minuten";return}
+  $("woEst").textContent="≈ "+f0(woNet(w,kg))+" kcal";
+  const pg=woT(w).g&&planDay(woForm().ds).gym&&!S.sessions.some(x=>x.date===woForm().ds);
+  $("woEstSub").textContent=(pg?"ersetzt die geplante Gym-Einheit ("+GYM_KCAL+" kcal) · ":"")+(w.kcal?"aus deiner Uhr, abzüglich deines Alltagsumsatzes in der Zeit":"netto über deinem Alltag · "+fmtNum(woT(w).met*(WO_INT[w.i]||WO_INT[2]).f,1)+" MET, "+fmtNum(kg,1)+" kg")}
+function renderWo(){
+  if(!$("woType").options.length)setHTML($("woType"),h`${Object.entries(WO_TYPES).map(([k,v])=>h`<option value="${k}">${v.n}</option>`)}`);
+  const dI=$("woDate");if(!dI.value)dI.value=today();dI.max=addDays(today(),7);
+  document.querySelectorAll("#woInt [data-woi]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.woi===woI)));
+  const t=today(),days=[...Array(8)].map((_,i)=>addDays(t,1-i)).filter(d=>woOf(d).length);
+  const L=days.flatMap(d=>woOf(d).map((w,i)=>({d,w,i})));
+  setHTML($("woList"),L.length?h`<ul class="wolist">${L.map(({d,w,i})=>h`<li><span><b>${woLabel(w)}</b><span class="label">${d===t?"heute":d===addDays(t,1)?"morgen (geplant)":fmtD(d)} · ≈ ${f0(woNet(w,targetFor(d).kg))} kcal${w.kcal?" (Uhr)":""}</span></span><button class="wpx" data-wo-del="${d}|${i}" aria-label="${woLabel(w)} löschen">✕</button></li>`)}</ul>`:"");
+  const tw=woOf(t);$("woSum").textContent=tw.length?"Heute: "+tw.map(woLabel).join(", "):"Kurs, HYROX, „1 Std. Krafttraining“ …";
+  woLive();[$("woSave")].forEach(b=>b.disabled=!db);
+}
+$("woCard").addEventListener("click",async e=>{
+  const st=e.target.closest("[data-wo-min]");if(st){const v=Math.max(5,Math.min(600,(num($("woMin").value)||0)+Number(st.dataset.woMin)));$("woMin").value=v;woLive();return}
+  const ib=e.target.closest("[data-woi]");if(ib){woI=+ib.dataset.woi;renderWo();return}
+  const del=e.target.closest("[data-wo-del]");if(del){if(!needDb())return;const [d,i]=del.dataset.woDel.split("|"),prev=woOf(d),cur=(dailyOn(d)||{}).workouts;const L=prev.filter((_,k)=>k!==+i);
+    await saveDaily({workouts:L.length?L:undefined},d);invalidate();scheduleRender();toast(woLabel(prev[+i])+" gelöscht",()=>saveDaily({workouts:cur},d));return}
+  if(e.target.closest("#woSave"))withBusy($("woSave"),async()=>{if(!needDb())return;const {ds,w}=woForm();
+    const de=checkDate(ds,7);if(de){toast(de.replace("bis morgen","7 Tage im Voraus"));return}
+    if(!(w.min>=5&&w.min<=600)){$("woMin").setAttribute("aria-invalid","true");toast("Dauer 5 bis 600 Minuten");return}$("woMin").removeAttribute("aria-invalid");
+    if(w.kcal!=null&&!(w.kcal>=20&&w.kcal<=3000)){toast("kcal laut Uhr: 20 bis 3.000");return}
+    const L=woOf(ds),cur=(dailyOn(ds)||{}).workouts;if(L.length>=WO_MAX){toast("Höchstens "+WO_MAX+" Trainings pro Tag");return}
+    const before=targetFor(ds).total;await saveDaily({workouts:L.concat([{...w,at:Date.now()}])},ds);invalidate();const after=targetFor(ds).total;
+    $("woKcal").value="";$("woFold").open=false;scheduleRender();
+    toast(woLabel(w)+" gespeichert · Kalorienziel "+f0(after)+" kcal ("+(after-before>=0?"+":"")+f0(after-before)+")",()=>saveDaily({workouts:cur},ds),6000)});
+});
+["woMin","woKcal","woType","woDate"].forEach(id=>$(id).addEventListener("input",woLive));
 /* =====================================================================
    v91 Essen per Sprache: sprechen oder tippen → Vorschau → eintragen
    Erkennung: Web Speech (wo verfügbar), sonst Tastatur-Diktat. Auswertung: Claude (sample), sonst einfache Regeln.
