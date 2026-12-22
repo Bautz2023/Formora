@@ -757,6 +757,23 @@ const daily=(page,ds)=>page.evaluate(d=>(window.__store.daily&&window.__store.da
    ok(await page.evaluate(()=>[...window.__store.meals.values()].filter(m=>m.date==='2026-11-24').length===0),'Geplantes landet nicht im Tagebuch');
    ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
 
+  console.log('v94 · Startseite „Gold weich“');
+  for(const w of [390,320]){const {page,ctx,errs}=await newPage(browser,{time:T0,width:w});await seed(page,{activity:1.3,sched:{gym:[],run:[]}});
+   await page.evaluate(async d=>{await db.doc('daily/'+d).set({date:d,steps:9400});await db.collection('meals').doc('m1').set({date:d,meal:'Frühstück',name:'Hafer',kcal:500,p:30,c:60,f:10})},D0);await page.waitForTimeout(400);await tab(page,'dash');
+   const T=await page.evaluate(d=>{invalidate();return targetFor(d)},D0);
+   ok((await page.textContent('#todayCard .trc b')).replace(/\D/g,'')===String(T.total-500),w+' px: Ring zeigt übrige kcal ('+(T.total-500)+')');
+   ok(await page.$$eval('#todayCard .tmac',x=>x.length)===3,'Makros als 3 Pillen');
+   ok(await page.$$eval('#todayCard .tmac',x=>new Set(x.map(e=>Math.round(e.getBoundingClientRect().top))).size===1),'Makro-Pillen in einer Zeile');
+   const rows=await page.$$eval('#todayCard .trow',x=>x.map(e=>e.dataset.go));ok(rows.join()==='steps,gym,food,body','Zeilen: Schritte, Training, Essen, Gewicht ('+rows+')');
+   ok(/9\.400/.test(await page.textContent('#todayCard .trow[data-go="steps"]')),'Schritte-Zeile zeigt 9.400');
+   {const o=await overflow(page);ok(o<=0,'Startseite ohne Überlauf ('+o+'px)')}
+   const nb=await page.$eval('nav.tabs',e=>{const r=e.getBoundingClientRect();return {l:r.left,b:innerHeight-r.bottom,rad:parseFloat(getComputedStyle(e).borderTopLeftRadius)}});ok(nb.l>=8&&nb.b>=8&&nb.rad>=24,'Tab-Leiste schwebt, rund');
+   if(w===390){await page.click('#todayCard .trow[data-go="steps"]');await page.waitForTimeout(600);ok(await page.evaluate(()=>document.activeElement&&document.activeElement.id==='stIn'),'Tipp auf Schritte: Eingabefeld fokussiert');
+    await page.click('#todayCard .trow[data-go="food"]');await page.waitForTimeout(300);ok(await page.isVisible('#v-food'),'Tipp auf Gegessen: Essen-Tab');
+    await tab(page,'dash');await page.evaluate(async d=>{await db.collection('meals').doc('m2').set({date:d,meal:'Mittag',name:'Pizza',kcal:3000,p:0,c:0,f:0})},D0);await page.waitForTimeout(400);
+    ok(/Drüber/.test(await page.textContent('#todayCard .trc')),'Über dem Ziel: „Drüber“');}
+   ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));await ctx.close();}
+
   console.log('v92 · Schritte ohne Doppelzählung, Training ohne Übungen');
   {const {page,ctx,errs}=await newPage(browser,{time:'2026-11-24T18:00:00+01:00',width:320});await seed(page,{activity:1.5,sched:{gym:[1],run:[]}});
    const T=d=>page.evaluate(d=>{invalidate();const t=targetFor(d);return {...t}},d||D0);

@@ -815,6 +815,41 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .wolist li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--sunk);border-radius:var(--r-sm);padding:8px 10px}
 .wolist li>span{display:flex;flex-direction:column;gap:2px;min-width:0}
 #woCard .f>span{font-size:13px;color:var(--muted)}
+/* v94 „Gold weich“: runder, weicher, schwebende Tab-Leiste */
+:root,:root[data-theme="light"],:root[data-theme="dark"]{--r:26px;--r-sm:16px}
+.card{padding:18px}
+.btn{border-radius:999px}
+input,select,textarea{border-radius:var(--r-sm)}
+.notice{border-radius:var(--r-sm)}
+nav.tabs{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));padding:4px 6px;padding-bottom:4px;border:1px solid var(--edge);border-radius:34px;max-width:620px;margin:0 auto;background:color-mix(in srgb,var(--surface) 88%,transparent);box-shadow:0 14px 34px -12px rgba(0,0,0,.7)}
+nav.tabs button svg{padding:5px 16px}
+.wrap{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+body.resting .wrap{padding-bottom:calc(184px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.timer{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+#todayCard{gap:14px;background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--accent) 12%,var(--surface)) 0%,color-mix(in srgb,var(--surface) 92%,transparent) 60%)}
+.thd{align-items:center;flex-wrap:nowrap;gap:8px}.tdate{font:700 15px var(--display);white-space:nowrap;flex:0 0 auto}.tpill{min-width:0;flex:0 1 auto}
+.tpill{font:700 12px var(--display);color:var(--accent);background:var(--tint);padding:6px 12px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.tring{position:relative;width:min(240px,66vw);aspect-ratio:1;margin:0 auto}
+.tring svg{width:100%;height:100%;display:block}
+.trc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.trl{font:700 12px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.trc b{font:800 clamp(44px,15vw,58px)/1.05 var(--display);letter-spacing:-.03em}
+.trs{font:600 13px var(--body);color:var(--muted)}
+.tmacs{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap}
+.tmac{display:inline-flex;align-items:center;gap:4px;padding:7px 10px;min-width:0;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);font:700 13px var(--display);white-space:nowrap}
+.tmac i{width:8px;height:8px;border-radius:50%}.tmac em{font-style:normal;color:var(--muted);font-weight:600}
+.trows{display:flex;flex-direction:column;background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:22px;padding:4px}
+.trow{display:flex;align-items:center;gap:12px;padding:10px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;border-radius:18px;min-height:56px;font:inherit}
+.trow:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.tri{width:40px;height:40px;border-radius:50%;background:var(--tint);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.tri svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.trt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.trt b{font:700 15px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trt span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trv{font:800 15px var(--display);color:var(--accent);white-space:nowrap}
+.tgo{min-height:52px;font-size:16px;background:linear-gradient(90deg,#F6D98B,#C9952F);color:#2a1f05;border:0}
+.tgo.gym{background:linear-gradient(90deg,#F6D98B,#C9952F);color:#2a1f05}
+@media (max-width:360px){.tmac{padding:6px 7px;font-size:11.5px;gap:3px}.tmac i{width:6px;height:6px}.trow{gap:10px}}
 </style>
 
 <div class="wrap">
@@ -2362,6 +2397,7 @@ function goTo(kind){
   const t=today(),d=planDay(t);
   if(kind==="gym"){if(editing&&editing.kind==="sessions")endEdit(true);touched.gymDate=false;refreshDates();if(d.gym&&d.gym!==day){saveDraftNow();setDay(d.gym)}showTab("gym")}
   else if(kind==="run"){if(editing&&editing.kind==="runs")endEdit(true);touched.runDate=false;refreshDates();setRunType(d.run?d.run.type:"Easy");if(d.run&&!$("runKm").value)$("runKm").value=fmtKm(d.run.km).replace(".",",");livePace();showTab("run")}
+  else if(kind==="steps"){stOff=0;renderSteps();const c=$("stepsCard");c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});setTimeout(()=>$("stIn").focus({preventScroll:true}),350)}
   else showTab(kind);
 }
 
@@ -4133,7 +4169,8 @@ function goalDist(){
 function renderToday(){
   const t=today(),d=planDay(t),T=targetFor(t),E=eatenOn(t),dl=dailyOn(t),hour=new Date().getHours();
   const wkTxt=weekLabel(d.I)+(d.P&&d.P.deload?" · Entlastung":"");
-  const parts=[h`<div class="row sb"><h2>${ico("cal")}Heute · ${fmtD(t)}</h2><span class="label">${wkTxt}</span></div>`];
+  // v94 „Gold weich“: ein großer Ring mit den übrigen kcal, Makros als Pillen, darunter Schritte/Training/Essen/Gewicht
+  const parts=[h`<div class="row sb thd"><span class="tdate">Heute · ${fmtD(t)}</span><span class="tpill">${wkTxt.replace(/^[^·]*·\s*/,"")}</span></div>`];
   if(wc&&!wc.end)parts.push(h`<div class="notice">Workout läuft seit ${wcClockTxt(wc.start)} Uhr <button class="chip sm" data-go="gym">Zum Training</button></div>`);
   if(lowRecovery(dl))parts.push(h`<div class="notice warn"><b>Erholung niedrig</b> (Schlaf/Energie Ø ${fmtNum(avg([dl.sleep,dl.energy].map(N).filter(x=>x>0)),1)}): Qualität heute auf einen normalen Lauf reduzieren oder Wiederholungen streichen.</div>`);
   if(d.wd===okWd()&&!S.checkins.some(x=>x.id===monday(t)))parts.push(h`<div class="notice tnote">📸 <span><b>Foto-Tag:</b> nach „${TEMPLATES.ok.name}“ ein Foto von vorne. <button class="lnk" data-go="check">Zum Formfoto</button></span></div>`);
@@ -4141,14 +4178,29 @@ function renderToday(){
   const gymDone=S.sessions.some(s=>s.date===t),runDone=S.runs.some(r=>r.date===t);
   if(d.run&&!runDone){go="run";goTxt="Lauf eintragen"}
   else if(d.gym&&!gymDone){go="gym";goTxt="Gym eintragen"}
-  const rest=T.total-E.k,G=goalDist();
-  const rg=(p,val,unit,lab,sub,over)=>h`<div class="tn${over&&p>1?" over":""}"><b>${val}<small>${unit}</small></b><span class="tl2">${lab}</span><span class="ts">${sub}</span><i class="tbar"><i style="width:${Math.min(100,Math.max(0,p*100))}%"></i></i></div>`;
-  parts.push(h`<div class="tnums">
-    ${rg(T.total?E.k/T.total:0,f0(E.k),"kcal","Kalorien",rest>=0?"noch "+f0(rest):f0(-rest)+" drüber",true)}
-    ${rg(T.p?E.p/T.p:0,f0(E.p),"g","Eiweiß","Ziel "+f0(T.p)+" g",false)}
-    ${rg(G?G.p:0,G?(G.done?"✓":fmtNum(G.left,1)):"–",G&&!G.done?"kg":"","bis Ziel",G&&G.done?fmtKg(CFG.goalKg)+" kg erreicht":"Ziel "+fmtKg(CFG.goalKg)+" kg",false)}</div>`);
+  const rest=T.total-E.k,over=rest<0,p=T.total?Math.min(1,E.k/T.total):0,G=goalDist();
+  const R=104,C=2*Math.PI*R,dash=(C*p).toFixed(1);
+  parts.push(h`<div class="tring" role="img" aria-label="${over?f0(-rest)+" kcal über dem Ziel":"Noch "+f0(rest)+" kcal übrig"} von ${f0(T.total)} kcal">
+    <svg viewBox="-125 -125 250 250" aria-hidden="true"><defs><linearGradient id="tgGold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#F6D98B"/><stop offset="1" stop-color="#C9952F"/></linearGradient></defs>
+    <circle r="${R}" fill="none" stroke="color-mix(in srgb,var(--ink) 7%,transparent)" stroke-width="20"/>
+    ${p>0?h`<circle r="${R}" fill="none" stroke="${over?"var(--warn)":"url(#tgGold)"}" stroke-width="20" stroke-linecap="round" stroke-dasharray="${dash} ${C.toFixed(1)}" transform="rotate(-90)"/>`:""}</svg>
+    <div class="trc"><span class="trl">${over?"Drüber":"Noch übrig"}</span><b class="num">${f0(Math.abs(rest))}</b><span class="trs">von ${f0(T.total)} kcal</span></div></div>`);
+  const pill=(k,n,v,z,col)=>h`<span class="tmac" title="${n}"><i style="background:${col}"></i>${k} <b class="num">${f0(v)}</b><em>/${f0(z)}g</em></span>`;
+  parts.push(h`<div class="tmacs">${pill("P","Eiweiß",E.p,T.p,"var(--mp)")}${pill("K","Kohlenhydrate",E.c,T.c,"var(--mc)")}${pill("F","Fett",E.f,T.f,"#E8896F")}</div>`);
   if(hour>=18&&E.p<PROTEIN_EVENING)parts.push(h`<div class="notice warn">Protein erst ${f0(E.p)} g – bis ${PROTEIN_EVENING} g fehlen ${f0(PROTEIN_EVENING-E.p)} g.</div>`);
-  parts.push(h`<button class="btn wide${go==="gym"?" gym":""}" data-go="${go}">Jetzt eintragen · ${goTxt.replace(" eintragen","")}</button>`);
+  const sgn=v=>v>0?"+"+f0(v):v<0?"−"+f0(-v):"±0";
+  const row=(goK,icn,title,sub,val,lab)=>h`<button class="trow" data-go="${goK}" aria-label="${lab}"><span class="tri">${raw(icoSvg(icn))}</span><span class="trt"><b>${title}</b><span>${sub}</span></span><span class="trv num">${val}</span></button>`;
+  const st=dl&&dl.steps!=null?N(dl.steps):null;
+  const rows=[row("steps","steps","Schritte",st!=null?f0(st)+" von "+f0(CFG.stepGoal):"noch nicht eingetragen",st!=null?sgn(T.stepK):"+ Eintragen",st!=null?"Schritte: "+f0(st)+", "+sgn(T.stepK)+" kcal":"Schritte eintragen")];
+  const tr=[];if(T.gymK)tr.push(gymDone?"Gym ✓":"Gym · "+(d.gym?TEMPLATES[d.gym].name:"geplant"));
+  if(T.km)tr.push((runDone?"Lauf ✓ ":"Lauf ")+fmtKm(T.km)+" km");(T.wo||[]).forEach(w=>tr.push(woLabel(w)));
+  const trK=T.gymK+T.runK+T.otherK,trGo=d.run&&!runDone&&T.km?"run":"gym";
+  rows.push(row(trGo,T.km&&!T.gymK?"run":"dumbbell",tr.length?tr.slice(0,2).join(" · "):"Ruhetag",tr.length?(gymDone||runDone?"eingetragen":"geplant · wird eingerechnet"):"kein Training geplant",trK?"+"+f0(trK):"–","Training: "+(tr.join(", ")||"Ruhetag")));
+  const mt=[...new Set(E.list.map(m=>m.meal).filter(Boolean))];
+  rows.push(row("food","fork","Gegessen",mt.length?mt.slice(0,3).join(", "):"noch nichts",f0(E.k),"Gegessen: "+f0(E.k)+" kcal"));
+  if(G)rows.push(row("body","scale","Gewicht",fmtKg(kgNow())+" kg · Ziel "+fmtKg(CFG.goalKg)+" kg",G.done?"✓":"noch "+fmtNum(G.left,1)+" kg","Gewicht: noch "+fmtNum(G.left,1)+" kg bis Ziel"));
+  parts.push(h`<div class="trows">${rows}</div>`);
+  parts.push(h`<button class="btn wide tgo${go==="gym"?" gym":""}" data-go="${go}">${goTxt}</button>`);
   setHTML($("todayCard"),parts);
 }
 
